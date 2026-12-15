@@ -1,0 +1,385 @@
+$wine: #8a1c4a;
+$plum: #5e1a7a;
+$gold: #c28a3c;
+$grad: linear-gradient(90deg, #6a0f94, #b8185f 60%, #e8821c);
+$ease: cubic-bezier(0.22, 0.9, 0.25, 1);
+
+/* ---------- section heading ---------- */
+.head {
+  margin: 0 auto 1.6rem;
+  max-width: 620px;
+  text-align: center;
+
+  h2 {
+    margin: 6px 0 0;
+    font-family: "Cormorant Garamond", "Playfair Display", serif;
+    font-size: clamp(1.9rem, 4vw, 2.7rem);
+    font-weight: 600;
+    line-height: 1.1;
+    color: $wine;
+  }
+  p { margin: 10px 0 0; font-size: 0.95rem; color: #7a5a6a; }
+}
+.kicker {
+  display: inline-block;
+  text-transform: uppercase;
+  letter-spacing: 0.34em;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: $gold;
+}
+.rule {
+  display: block;
+  position: relative;
+  width: 110px;
+  height: 1.5px;
+  margin: 14px auto 0;
+  background: linear-gradient(90deg, transparent, $gold, transparent);
+
+  b { position: absolute; left: 50%; top: -3.5px; width: 8px; height: 8px; margin-left: -4px; background: $gold; transform: rotate(45deg); }
+}
+
+/* ---------- category tiles ---------- */
+.tiles {
+  display: flex;
+  gap: clamp(14px, 3vw, 30px);
+  justify-content: center;
+  overflow-x: auto;
+  padding: 10px 6px 22px;
+  margin: 0 auto 0.4rem;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar { display: none; }
+  @media (max-width: 900px) { justify-content: flex-start; }
+}
+.tile {
+  flex: 0 0 auto;
+  width: clamp(104px, 14vw, 150px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  scroll-snap-align: center;
+  color: $plum;
+
+  strong { margin-top: 8px; font-size: 0.86rem; font-weight: 700; letter-spacing: 0.04em; }
+  small { font-size: 0.74rem; color: #8b7690; }
+
+  &:hover .arch { transform: translateY(-6px); box-shadow: 0 20px 38px rgba(138, 28, 74, 0.28); }
+  &:focus-visible { outline: 2px solid #d81b60; outline-offset: 4px; border-radius: 16px; }
+}
+.arch {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 999px 999px 16px 16px;
+  background: linear-gradient(160deg, #f6dcee, #e9c3f0);
+  border: 3px solid #fff;
+  box-shadow: 0 12px 26px rgba(138, 28, 74, 0.16);
+  transition: transform 0.45s $ease, box-shadow 0.45s, outline-color 0.3s;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+
+  img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; transition: transform 0.8s $ease; }
+  em { display: grid; place-items: center; height: 100%; font: italic 600 2.4rem "Cormorant Garamond", serif; color: $wine; }
+}
+.tile:hover .arch img { transform: scale(1.08); }
+.tileOn {
+  .arch { outline-color: $gold; box-shadow: 0 18px 36px rgba(194, 138, 60, 0.38); }
+  strong { color: $wine; }
+  strong::after { content: ""; display: block; height: 2px; margin-top: 3px; background: $grad; }
+}
+
+/* ---------- shelves ---------- */
+.shelf { margin: 2.6rem auto 0; max-width: 1180px; }
+.row {
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  padding: 6px 4px 20px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: #d9bddf transparent;
+  text-align: left;
+
+  // Centre a short row; a long one still scrolls from the left.
+  > :first-child { margin-left: auto; }
+  > :last-child { margin-right: auto; }
+}
+
+.album {
+  position: relative;
+  flex: 0 0 auto;
+  width: clamp(190px, 24vw, 270px);
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 22px;
+  scroll-snap-align: start;
+  box-shadow: 0 14px 34px rgba(94, 26, 122, 0.18);
+  transition: transform 0.45s $ease, box-shadow 0.45s;
+
+  img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; transition: transform 0.9s $ease; }
+  &:hover { transform: translateY(-6px); box-shadow: 0 22px 46px rgba(94, 26, 122, 0.3); }
+  &:hover img { transform: scale(1.07); }
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 45%, rgba(40, 8, 50, 0.82));
+}
+.count {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: $wine;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.name {
+  position: absolute;
+  left: 16px;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #fff;
+  font-family: "Cormorant Garamond", "Playfair Display", serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+
+.wide > * { flex: 0 0 auto; width: clamp(250px, 30vw, 330px) !important; scroll-snap-align: start; }
+
+/* ---------- grid furniture (used by BodyImage) ---------- */
+.gridHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 2.8rem auto 1.2rem;
+  max-width: 1180px;
+  text-align: left;
+
+  h2 { margin: 4px 0 0; font: 600 clamp(1.8rem, 3.6vw, 2.5rem) / 1.1 "Cormorant Garamond", serif; color: $wine; }
+  @media (max-width: 600px) { text-align: center; justify-content: center; }
+}
+.tagGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+
+  > span { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.26em; text-transform: uppercase; color: $gold; margin-right: 6px; }
+}
+
+
+/* ---------- filter panel ---------- */
+.filterCard {
+  max-width: 1180px;
+  margin: 1.4rem auto 0;
+  padding: 18px clamp(14px, 2.4vw, 26px) 14px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(194, 138, 60, 0.28);
+  box-shadow: 0 18px 44px rgba(138, 28, 74, 0.1);
+  backdrop-filter: blur(10px);
+  text-align: left;
+}
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+
+.search {
+  flex: 1 1 260px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  height: 46px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1.5px solid #ecd6f2;
+  color: #9a6fae;
+  transition: border-color 0.25s, box-shadow 0.25s;
+
+  &:focus-within { border-color: #b8185f; box-shadow: 0 0 0 4px rgba(184, 24, 95, 0.12); color: #b8185f; }
+  input { flex: 1; min-width: 0; border: none; outline: none; background: none; font-size: 0.92rem; color: #3a1540; }
+  input::placeholder { color: #a994b0; }
+  button { display: grid; place-items: center; width: 24px; height: 24px; border: none; border-radius: 50%; background: #f2e4f6; color: $plum; cursor: pointer; }
+}
+
+.ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1.5px solid #ecd6f2;
+  background: #fff;
+  color: $plum;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.25s, color 0.25s, border-color 0.25s;
+
+  em { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: $grad; color: #fff; font-size: 0.7rem; font-style: normal; }
+  &:hover { border-color: #b8185f; }
+}
+.ctrlOn { border-color: $gold; background: #fff8ec; }
+.flip { transform: rotate(180deg); }
+.sort { margin-left: 0 !important; height: 46px; }
+
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 0 !important;
+    padding: 9px 18px !important;
+    border-radius: 999px;
+    border: 1.5px solid #ecd6f2;
+    background: #fff;
+    color: $plum;
+    font-size: 0.86rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    box-shadow: none;
+    transition: transform 0.25s $ease, background 0.25s, color 0.25s, border-color 0.25s;
+
+    &:hover { transform: translateY(-2px); border-color: #b8185f; background: #fff3f9; }
+    &:focus-visible { outline: 2px solid #d81b60; outline-offset: 2px; }
+  }
+}
+.rowLabel {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: $gold;
+  margin-right: 4px;
+}
+.tagPanel {
+  margin: 4px 0 12px;
+  padding: 14px 14px 2px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #fff8f0, #fff1f7);
+  border: 1px dashed rgba(194, 138, 60, 0.5);
+  animation: open 0.35s $ease both;
+}
+@keyframes open { from { opacity: 0; transform: translateY(-8px); } }
+
+.statusRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(138, 28, 74, 0.1);
+}
+.active { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px 5px 12px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(90deg, rgba(106, 15, 148, 0.1), rgba(184, 24, 95, 0.12));
+  color: $wine;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.25s, color 0.25s;
+  &:hover { background: $grad; color: #fff; }
+}
+.clear { background: none; border: none; color: $plum; font-size: 0.8rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-left: auto; }
+.total { font-size: 0.86rem; color: #7a5a6a; b { color: $wine; font-size: 1rem; } }
+.metaLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: $plum;
+  text-decoration: none;
+  &:hover { color: $wine; }
+  &:disabled { opacity: 0.5; }
+}
+
+/* ---------- My Lookbook button (filter panel) ---------- */
+.lookbook {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(194, 138, 60, 0.7);
+  background: #fff8ec;
+  color: #7a4b10;
+  font-size: 0.9rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition: transform 0.3s $ease, box-shadow 0.3s, background 0.3s;
+
+  svg { color: #e91e63; flex: 0 0 auto; }
+  em {
+    display: grid;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 7px;
+    border-radius: 12px;
+    background: #fff;
+    color: $wine;
+    font-style: normal;
+    font-size: 0.78rem;
+    font-weight: 800;
+  }
+  &:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(184, 24, 95, 0.25); }
+  &:focus-visible { outline: 2px solid #d81b60; outline-offset: 3px; }
+}
+// With saved looks the button becomes the loudest thing in the panel.
+.lookbookOn {
+  border-color: transparent;
+  background: $grad;
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(184, 24, 95, 0.35);
+  svg { color: #fff; animation: beat 2.4s ease-in-out infinite; }
+  em { background: #fff; color: $wine; }
+}
+@keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(1); } 45% { transform: scale(1.1); } }
+@media (max-width: 520px) { .lookbook span { display: none; } .lookbook { padding: 0 16px; } }
+
+.shareGroup { display: inline-flex; align-items: center; gap: 10px; }
+.shareLabel { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; color: #5e1a7a; }
+@media (max-width: 520px) { .shareLabel { display: none; } }

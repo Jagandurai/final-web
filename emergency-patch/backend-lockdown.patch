@@ -1,0 +1,30 @@
+diff --git a/src/app.js b/src/app.js
+index 390d1bb..e2162b9 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -43,6 +43,25 @@ app.get("/healthz", (req, res) => {
+   });
+ });
+ 
++// 🔒 EMERGENCY LOCKDOWN: callers are not verified (x-user-email can be forged),
++// so gallery writes are refused. Public reads and the email forms keep working.
++// Set LOCKDOWN_FAVORITES=true to also disable favourites.
++app.use("/api/gallery", (req, res, next) => {
++  const path = req.path.toLowerCase().replace(/\/+$/, "");
++  const isFavorite = /(^\/favorites$|\/favorite$)/.test(path);
++  if (isFavorite) {
++    if (process.env.LOCKDOWN_FAVORITES !== "true") return next();
++  } else if (["GET", "HEAD", "OPTIONS"].includes(req.method)) {
++    return next();
++  } else if (req.method === "POST" && path === "/check-admin") {
++    return next();
++  }
++  return res.status(503).json({
++    success: false,
++    error: "Temporarily disabled for security maintenance",
++  });
++});
++
+ // ✅ Gallery API routes
+ app.use("/api/gallery", galleryRoutes);
+ 

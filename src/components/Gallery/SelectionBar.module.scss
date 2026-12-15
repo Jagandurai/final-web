@@ -1,0 +1,192 @@
+$ivory: #f8ecdd;
+$gold: #e2b866;
+$ease: cubic-bezier(0.22, 0.9, 0.25, 1);
+
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px calc(14px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.dock {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+  padding: 8px 10px 8px 12px;
+  pointer-events: auto;
+  border-radius: 30px;
+  color: $ivory;
+  background: linear-gradient(135deg, rgba(42, 12, 51, 0.96), rgba(77, 18, 54, 0.96));
+  border: 1px solid rgba(226, 184, 102, 0.55);
+  box-shadow: 0 18px 50px rgba(26, 8, 36, 0.55), 0 0 0 5px rgba(226, 184, 102, 0.1);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: dockIn 0.5s $ease both;
+}
+@keyframes dockIn { from { opacity: 0; transform: translateY(40px) scale(0.92); } }
+
+.who { display: flex; align-items: center; gap: 10px; }
+.stack {
+  display: flex;
+  img, .ph {
+    width: 38px;
+    height: 38px;
+    margin-left: -12px;
+    border-radius: 50%;
+    border: 2px solid #3a1540;
+    object-fit: cover;
+    object-position: top;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    &:first-child { margin-left: 0; }
+  }
+  .ph { display: grid; place-items: center; background: #5a1a52; color: $gold; }
+}
+.count {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+  b { font: 600 1.5rem/1 "Cormorant Garamond", serif; color: $gold; }
+  small { margin-top: 2px; font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.75; }
+}
+
+.sep { width: 1px; height: 30px; background: rgba(226, 184, 102, 0.3); }
+
+.actions { display: flex; align-items: center; gap: 8px; }
+.act {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: none;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.3s $ease, box-shadow 0.3s, filter 0.3s;
+
+  &:hover:not(:disabled) { transform: translateY(-3px); filter: brightness(1.08); }
+  &:disabled { opacity: 0.6; cursor: wait; }
+  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+}
+.enquire { background: #25d366; color: #0c3b1f; box-shadow: 0 8px 20px rgba(37, 211, 102, 0.3); }
+.book { background: linear-gradient(90deg, #f6dc9b, #e2b866); color: #3a1540; box-shadow: 0 8px 20px rgba(226, 184, 102, 0.3); }
+
+.round {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(226, 184, 102, 0.4);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: $ivory;
+  cursor: pointer;
+  transition: background 0.25s, transform 0.25s;
+  &:hover { background: rgba(255, 255, 255, 0.18); }
+  &:focus-visible { outline: 2px solid $gold; outline-offset: 2px; }
+}
+.x:hover { transform: rotate(90deg); }
+
+.moreWrap { position: relative; }
+.menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 14px);
+  min-width: 230px;
+  padding: 6px;
+  border-radius: 18px;
+  background: #fffaf5;
+  border: 1px solid rgba(194, 138, 60, 0.5);
+  box-shadow: 0 18px 44px rgba(26, 8, 36, 0.4);
+  animation: dockIn 0.3s $ease both;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 11px 14px;
+    border: none;
+    border-radius: 12px;
+    background: none;
+    text-align: left;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #5e1a7a;
+    cursor: pointer;
+    &:hover { background: linear-gradient(90deg, rgba(106, 15, 148, 0.08), rgba(184, 24, 95, 0.1)); color: #8a1c4a; }
+  }
+}
+
+// Phones: icons only, so the whole dock fits.
+.sharing { flex: 0 0 auto; }
+.ends { display: flex; align-items: center; gap: 8px; }
+
+// Phones: the count and the two end buttons share the first row; sharing and actions follow below.
+@media (max-width: 760px) {
+  .dock {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "who ends" "share share" "act act";
+    gap: 10px;
+    padding: 10px 12px 12px;
+    border-radius: 26px;
+    width: 100%;
+    max-width: 460px;
+  }
+  .sep { display: none; }
+  .who { grid-area: who; }
+  .ends { grid-area: ends; }
+  .sharing { grid-area: share; display: flex; justify-content: space-between; width: 100%; }
+  .sharing > button { flex: 1; width: auto; border-radius: 14px; }
+  .actions { grid-area: act; display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+  .act { width: 100%; padding: 0 12px; justify-content: center; border-radius: 14px; }
+  .count small { display: inline; margin-left: 6px; }
+  .count { flex-direction: row; align-items: baseline; }
+  .round { width: 36px; height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) { .dock, .menu { animation: none; } }
+
+/* ---- small "saved" note ---- */
+.saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 7px 8px 7px 14px;
+  pointer-events: auto;
+  border-radius: 999px;
+  background: #fff;
+  color: #5e1a7a;
+  font-size: 0.85rem;
+  font-weight: 700;
+  box-shadow: 0 8px 22px rgba(26, 8, 36, 0.28);
+  animation: dockIn 0.4s $ease both;
+}
+.heart { color: #ff4f8b; flex: 0 0 auto; animation: pulse 1.2s ease-in-out 2; }
+@keyframes pulse { 40% { transform: scale(1.35); } }
+.view {
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: #fff0f6;
+  color: #d9467f;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background 0.2s, color 0.2s;
+  &:hover { background: #d9467f; color: #fff; }
+}

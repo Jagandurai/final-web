@@ -1,0 +1,124 @@
+/* Admin-only look. Everything is scoped to .admin so the public site is unaffected. */
+.admin {
+  min-height: 100dvh;
+  width: 100%;
+  background: #f7f5fa;
+  color: #1f1726;
+  font-family: var(--font-inter), system-ui, sans-serif;
+  letter-spacing: normal;
+}
+
+/* The public site makes body a scroll box, which stops sticky bars from sticking. */
+body:has(.admin) {
+  overflow: visible;
+}
+
+/* The public typography rules are unlayered and would beat utility classes here. */
+.admin :is(h1, h2, h3, p) {
+  margin: revert-layer;
+  font-weight: revert-layer;
+  letter-spacing: revert-layer;
+}
+.admin img {
+  height: revert-layer;
+}
+
+.admin :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #8b2bb0;
+  outline-offset: 2px;
+}
+.admin :is(button, a, label, select) {
+  touch-action: manipulation;
+}
+
+/* DM Sans for titles and actions, Inter for everything read or typed. */
+.admin :is(h1, h2, h3, button, a, [role="tab"]) {
+  font-family: var(--font-dm), var(--font-inter), system-ui, sans-serif;
+}
+
+/* The global html/body overflow rules turn body into a scroll box, which breaks
+   position: sticky (sidebar, mobile header). Undo that on admin pages only. */
+html:has(.admin),
+html:has(.admin) body {
+  overflow: visible;
+}
+
+/* Toasts sit outside .admin, so they are matched through :has. */
+html:has(.admin) .Toastify__toast {
+  border-radius: 14px;
+  border: 1px solid #ece6f1;
+  box-shadow: 0 12px 32px rgba(35, 8, 50, 0.18);
+  font-size: 14px;
+  letter-spacing: normal;
+}
+
+/* Toasts and dialogs use the admin fonts, never the public serif. */
+.admin .Toastify, .admin .Toastify__toast, .admin .Toastify__toast-body { font-family: var(--font-inter), system-ui, sans-serif; letter-spacing: normal; }
+
+/* Never let a stray wide element make the whole page scroll sideways on a phone. clip keeps sticky bars working. */
+.admin { overflow-x: clip; }
+.admin :is(p, h1, h2, h3, li, dd, span) { overflow-wrap: break-word; }
+.admin img, .admin video { max-width: 100%; }
+
+/* ---- Dropdowns: one consistent look for every <select> in the admin ---- */
+.admin select:not([multiple]) {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 2.5rem !important;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%236a1b9a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7.5 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 1.05rem;
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+}
+.admin select:not([multiple]):hover:not(:disabled) {
+  border-color: #c9a4e3;
+  background-color: #fcf8ff;
+}
+.admin select:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+/* The open list: honoured by desktop browsers; phones show their own native picker. */
+.admin select option {
+  padding: 0.6rem 0.75rem;
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: 0.95rem;
+  color: #1f1726;
+  background: #fff;
+}
+.admin select option:checked {
+  background: #f3e8fb;
+  color: #4a1063;
+  font-weight: 600;
+}
+.admin select option[value=""] {
+  color: #7a6b86;
+}
+.admin select optgroup {
+  font-family: var(--font-dm), var(--font-inter), system-ui, sans-serif;
+  font-weight: 700;
+  color: #4a1063;
+}
+
+/* Blog article surface: used by the editor and the review preview. */
+.blog-editor h2, .blog-article h2 { font-size: 1.35rem; font-weight: 800; margin: 1.4em 0 .5em; color: #2b0a3d; }
+.blog-editor h3, .blog-article h3 { font-size: 1.1rem; font-weight: 700; margin: 1.2em 0 .4em; color: #4a1063; }
+.blog-editor p, .blog-article p { margin: .8em 0; }
+.blog-editor ul, .blog-article ul { list-style: disc; padding-left: 1.4rem; margin: .8em 0; }
+.blog-editor ol, .blog-article ol { list-style: decimal; padding-left: 1.4rem; margin: .8em 0; }
+.blog-editor a, .blog-article a { color: #7b1fa2; text-decoration: underline; }
+.blog-editor table, .blog-article table { width: 100%; border-collapse: collapse; margin: 1em 0; font-size: .92em; }
+.blog-editor th, .blog-editor td, .blog-article th, .blog-article td { border: 1px solid #e4dcea; padding: .5rem .65rem; text-align: left; }
+.blog-editor th, .blog-article th { background: #f6effa; }
+.blog-editor img, .blog-article img { max-width: 100%; height: auto; border-radius: .75rem; }
+.blog-editor figure, .blog-article figure { margin: 1.2em 0; }
+.blog-editor figcaption, .blog-article figcaption { font-size: .85em; color: #6a6270; text-align: center; margin-top: .4rem; }
+.blog-editor blockquote, .blog-article blockquote { border-left: 4px solid #d9b8ec; padding-left: 1rem; color: #4a4352; margin: 1em 0; }

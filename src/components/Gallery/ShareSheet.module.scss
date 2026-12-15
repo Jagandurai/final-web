@@ -1,0 +1,178 @@
+$wine: #8a1c4a;
+$plum: #5e1a7a;
+$gold: #c28a3c;
+$ease: cubic-bezier(0.22, 0.9, 0.25, 1);
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10002;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(26, 8, 36, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: fade 0.25s ease-out both;
+
+  @media (min-width: 640px) { align-items: center; }
+}
+
+.sheet {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  padding: 18px 20px 14px;
+  border-radius: 28px 28px 0 0;
+  background:
+    radial-gradient(circle at 90% 0%, rgba(184, 24, 95, 0.1), transparent 45%),
+    linear-gradient(180deg, #fffaf5, #fff3f8);
+  border: 1px solid rgba(194, 138, 60, 0.35);
+  box-shadow: 0 -20px 60px rgba(40, 8, 50, 0.35);
+  animation: rise 0.45s $ease both;
+
+  @media (min-width: 640px) { border-radius: 28px; animation-name: pop; }
+}
+
+.grab {
+  display: block;
+  width: 42px;
+  height: 4px;
+  margin: 0 auto 10px;
+  border-radius: 4px;
+  background: rgba(138, 28, 74, 0.25);
+  @media (min-width: 640px) { display: none; }
+}
+
+.close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(138, 28, 74, 0.08);
+  color: $wine;
+  cursor: pointer;
+  transition: background 0.25s, transform 0.25s;
+  &:hover { background: rgba(138, 28, 74, 0.16); transform: rotate(90deg); }
+}
+
+.head { text-align: center; padding: 6px 10px 16px; }
+
+.stack {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: 84px;
+  margin-bottom: 12px;
+
+  img {
+    width: 62px;
+    height: 80px;
+    margin: 0 -10px;
+    object-fit: cover;
+    object-position: top;
+    border-radius: 10px;
+    border: 3px solid #fff;
+    box-shadow: 0 10px 22px rgba(40, 8, 50, 0.28);
+  }
+}
+
+.kicker {
+  display: block;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: $gold;
+}
+.head h3 {
+  margin: 6px 0 4px;
+  font: 600 1.7rem/1.1 "Cormorant Garamond", "Playfair Display", serif;
+  color: $wine;
+}
+.head p { margin: 0; font-size: 0.85rem; color: #7a5a6a; }
+
+// Icons only, in one straight line.
+.options {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px clamp(14px, 5vw, 24px);
+  padding: 6px 0 4px;
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  min-width: 72px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:focus-visible { outline: none; }
+  &:focus-visible .disc { outline: 3px solid $gold; outline-offset: 3px; }
+  &:hover .disc { transform: translateY(-5px) scale(1.06); box-shadow: 0 18px 34px rgba(40, 8, 50, 0.32); }
+  &:hover .label { color: $wine; }
+  &:active .disc { transform: scale(0.96); }
+}
+.disc {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  color: #fff;
+  box-shadow: 0 12px 26px rgba(40, 8, 50, 0.22);
+  transition: transform 0.35s $ease, box-shadow 0.35s;
+}
+.label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #5e1a7a;
+  transition: color 0.25s;
+}
+.wa .disc { background: linear-gradient(135deg, #1fa855, #25d366); }
+.link .disc { background: linear-gradient(135deg, #6a0f94, #b8185f); }
+.photo .disc { background: linear-gradient(135deg, #b98a3e, #e2b866); color: #3a1540; }
+
+.cancel {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  border: none;
+  background: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #8b7690;
+  cursor: pointer;
+  &:hover { color: $wine; }
+}
+
+@media (max-width: 380px) {
+  .disc { width: 58px; height: 58px; }
+  .sheet { padding: 16px 14px 12px; }
+}
+
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { transform: translateY(100%); } }
+@keyframes pop { from { opacity: 0; transform: translateY(24px) scale(0.94); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop, .sheet { animation: none; }
+}
+
+.msg .disc { background: linear-gradient(135deg, #f08a24, #e8501f); }
