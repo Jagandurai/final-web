@@ -89,6 +89,12 @@ test("admin publishes an album and a comparison; calendar uses the saved rules",
   const chat = page.getByRole("dialog", { name: "Beauty assistant" });
   await expect(page.getByRole("heading", { name: "Services in the chat" })).toBeVisible();
   await page.screenshot({ path: `test-results/shots/${test.info().project.name}-assistant-services.png`, fullPage: true });
+  // Services can be reordered, removed and brought back.
+  await page.getByRole("button", { name: "Move HD Makeup up" }).click();
+  await page.getByRole("button", { name: "Remove HD Makeup" }).click();
+  await page.getByRole("button", { name: "Restore HD Makeup" }).click();
+  await expect(page.getByRole("button", { name: "Move HD Makeup up" })).toBeDisabled();
+  await page.screenshot({ path: `test-results/shots/${test.info().project.name}-assistant-services.png`, fullPage: true });
   await page.getByRole("tab", { name: "Menu", exact: true }).click();
   await page.getByLabel("Starts a makeup booking").fill("Makeup Please");
   if (isMobile) await page.getByRole("tab", { name: "Preview", exact: true }).click();
@@ -103,6 +109,6 @@ test("admin publishes an album and a comparison; calendar uses the saved rules",
   await page.getByRole("button", { name: /Beauty assistant/ }).or(page.getByRole("tab", { name: /Beauty assistant/ })).first().click();
   await expect(page.getByRole("heading", { name: "Beauty assistant: from chat to booking" })).toBeVisible();
   await page.screenshot({ path: `test-results/shots/${test.info().project.name}-analytics.png`, fullPage: true });
-  await post("settings/assistant", { assistant: { menu: [{ key: "explore", label: "Explore Services", show: true }, { key: "makeup", label: "Book Makeup", show: true }, { key: "hairstyle", label: "Book Hairstyle", show: true }, { key: "gallery", label: "Explore Gallery", show: true }, { key: "find", label: "Find My Look", show: true }] } }, "patch");
+  await post("settings/assistant", { assistant: { serviceOrder: [], menu: [{ key: "explore", label: "Explore Services", show: true }, { key: "makeup", label: "Book Makeup", show: true }, { key: "hairstyle", label: "Book Hairstyle", show: true }, { key: "gallery", label: "Explore Gallery", show: true }, { key: "find", label: "Find My Look", show: true }] } }, "patch");
   await post("settings/availability", { availability: { enabled: false } }, "patch");
 });

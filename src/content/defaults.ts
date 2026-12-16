@@ -61,6 +61,9 @@ export const defaults = {
     hiddenActions: "",
     /** Service names the owner has switched off in the chat. */
     hiddenServices: [""],
+    /** Names removed from the chat's list (they can be restored), and the owner's order for the rest. */
+    removedServices: [""],
+    serviceOrder: [""],
     welcomeMessage: "Hi! 👋 Welcome to Lovely Looks. How can I help you today?",
     /** The first choices a visitor sees. The key says what a choice does; the wording is the owner's. */
     menu: [

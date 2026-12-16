@@ -586,7 +586,7 @@ export default function AssistantPanel({ info, open, onMinimise, onClose, previe
               enterKeyHint="send"
               className="min-h-11 min-w-0 flex-1 rounded-full border border-[#e9d5f1] bg-[#fdf9fd] px-4 text-base text-black outline-none focus:border-[#8e1f9e] focus:ring-4 focus:ring-[#f1e2f6] sm:text-sm"
             />
-            <button type="submit" disabled={busy || !text.trim()} aria-label="Send" className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(115deg,#7b1fa2,#d81b60)] text-white shadow-md disabled:opacity-40 ${focus}`}>
+            <button type="submit" disabled={busy || !catalogue || !text.trim()} aria-label="Send" className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(115deg,#7b1fa2,#d81b60)] text-white shadow-md disabled:opacity-40 ${focus}`}>
               <Send size={17} aria-hidden="true" />
             </button>
           </form>

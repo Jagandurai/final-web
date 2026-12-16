@@ -109,8 +109,15 @@ export default function AssistantSettings() {
         .filter((l) => ![...makeup, ...salonRows].some((s) => same(s.name, l.label)))
         .map((l) => ({ name: l.label, group: group as Group, index: -1 }));
     });
-    return [...makeup, ...salonRows, ...fromGallery];
-  }, [salon, live, settings.data]);
+    const order = form?.serviceOrder ?? [];
+    const place = (name: string) => order.findIndex((o) => same(o, name)) + 1 || order.length + 1;
+    // The same order as the chat: services with a gallery tag first.
+    const tagged = (s: { name: string; group: Group }) =>
+      (live?.gallery ?? []).some((g) => (s.group === "beauty" || g.group === s.group) && g.looks.some((l) => same(l.label, s.name)));
+    return [...makeup, ...salonRows, ...fromGallery]
+      .map((s) => ({ ...s, tagged: tagged(s) }))
+      .sort((a, b) => Number(b.tagged) - Number(a.tagged) || place(a.name) - place(b.name));
+  }, [salon, live, settings.data, form?.serviceOrder]);
 
   const preview = useMemo<Catalogue | null>(() => {
     if (!live || !form) return null;
@@ -121,7 +128,7 @@ export default function AssistantSettings() {
       occasions: form.occasions.filter((o) => o.label).map((o) => ({ label: o.label, question: o.question, options: words(o.options) })),
       preferences: form.preferences.filter(Boolean),
       services: services
-        .filter((s) => s.name && !form.hiddenServices.some((h) => same(h, s.name)))
+        .filter((s) => s.name && ![...form.hiddenServices, ...form.removedServices].some((h) => same(h, s.name)))
         .map((s) => live.services.find((x) => same(x.name, s.name)) ?? { name: s.name, group: s.group, description: "" }),
     };
   }, [live, form, services]);
@@ -132,18 +139,28 @@ export default function AssistantSettings() {
   const show = (name: string, on: boolean) => set({ hiddenServices: on ? form.hiddenServices.filter((h) => !same(h, name)) : [...form.hiddenServices, name] });
   const dirty = JSON.stringify([form, salon]) !== JSON.stringify([settings.data.settings.assistant, settings.data.settings.content.salonServices]);
 
-  const rows = services.filter((s) => s.group === group);
-  const own = rows.filter((s) => s.index >= 0).map((s) => s.index);
-  const swap = (a: number, b: number) => setSalon(salon.map((s, i) => (i === a ? salon[b] : i === b ? salon[a] : s)));
-  // A switched-off service stays off when renamed.
+  const removed = (name: string) => form.removedServices.some((r) => same(r, name));
+  const listed = services.filter((s) => !removed(s.name));
+  const rows = listed.filter((s) => s.group === group);
+  const restore = (name: string) => set({ removedServices: form.removedServices.filter((r) => !same(r, name)) });
+  const move = (from: string, to: string) => {
+    const names = services.map((s) => s.name);
+    const a = names.indexOf(from);
+    const b = names.indexOf(to);
+    [names[a], names[b]] = [names[b], names[a]];
+    set({ serviceOrder: names });
+  };
+  // A renamed service keeps its place and stays off if it was off.
   const rename = (index: number, name: string) => {
     const before = salon[index].name;
-    if (before && !shows(before)) set({ hiddenServices: form.hiddenServices.map((h) => (same(h, before) ? name || before : h)) });
+    const renamed = (list: string[]) => list.map((x) => (same(x, before) ? name || before : x));
+    if (before) set({ hiddenServices: renamed(form.hiddenServices), serviceOrder: renamed(form.serviceOrder) });
     setSalon(patched(salon, index, { name }));
   };
   const addService = () => {
     const name = added.trim();
-    if (!name || services.some((s) => same(s.name, name))) return;
+    if (name && removed(name)) restore(name);
+    if (!name || services.some((s) => same(s.name, name))) return setAdded("");
     setSalon([...salon, { name, group, gallery: "" }]);
     setAdded("");
   };
@@ -185,17 +202,19 @@ export default function AssistantSettings() {
 
           <div className={`space-y-4 ${tab === "Preview" ? "hidden xl:block" : ""}`}>
             {(tab === "Services" || tab === "Preview") && (
-              <Section title="Services in the chat" text="Switch off anything you do not want customers to see.">
+              <Section title="Services in the chat" text="Services with a gallery tag are listed first. Switch off anything you do not want customers to see.">
                 <div role="tablist" aria-label="Service type" className="grid grid-cols-3 gap-1 rounded-xl bg-[#f3e8fb] p-1">
                   {GROUPS.map(([key, label]) => (
                     <button key={key} type="button" role="tab" aria-selected={group === key} onClick={() => { setGroup(key); setAdded(""); }} className={`min-h-11 rounded-lg px-1 text-sm font-semibold ${group === key ? "bg-white text-[#4a1063] shadow" : "text-gray-600"}`}>
-                      {label} ({services.filter((s) => s.group === key && s.name && shows(s.name)).length})
+                      {label} ({listed.filter((s) => s.group === key && s.name && shows(s.name)).length})
                     </button>
                   ))}
                 </div>
                 <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
                   {rows.map((s) => {
-                    const at = own.indexOf(s.index);
+                    // The arrows move a service among those of its own kind: tagged or not.
+                    const part = rows.filter((r) => r.tagged === s.tagged);
+                    const at = part.indexOf(s);
                     return (
                       <li key={s.index >= 0 ? s.index : s.name} className={`${box} flex min-w-0 flex-col justify-between`}>
                         {s.index >= 0 ? (
@@ -205,17 +224,28 @@ export default function AssistantSettings() {
                         )}
                         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
                           <Show checked={shows(s.name)} onChange={(on) => show(s.name, on)} />
-                          {s.index >= 0 ? (
-                            <Order index={at} count={own.length} name={s.name} onMove={(step) => swap(s.index, own[at + step])} onRemove={() => setSalon(salon.filter((_, j) => j !== s.index))} />
-                          ) : (
+                          {s.index < 0 && (
                             <span className="text-xs text-gray-500">{settings.data!.settings.content.services.some((c) => same(c.title, s.name)) && group === "makeup" ? "From website services" : "From gallery"}</span>
                           )}
+                          <span className="ml-auto">
+                            <Order index={at} count={part.length} name={s.name} onMove={(step) => move(s.name, part[at + step].name)} onRemove={() => set({ removedServices: [...form.removedServices, s.name] })} />
+                          </span>
                         </div>
                       </li>
                     );
                   })}
                 </ul>
                 {!rows.length && <p className="text-sm text-gray-500">No services here yet.</p>}
+                {services.some((s) => s.group === group && removed(s.name)) && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-gray-500">Removed from the chat (tap to bring back)</p>
+                    <div className="flex flex-wrap gap-2">
+                      {services.filter((s) => s.group === group && removed(s.name)).map((s) => (
+                        <button key={s.name} type="button" className={button} aria-label={`Restore ${s.name}`} onClick={() => restore(s.name)}><Plus size={14} aria-hidden="true" />{s.name}</button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addService(); }}>
                     <input className={`${input} min-w-0 flex-1`} aria-label={`New ${group} service`} placeholder={`New ${group} service`} value={added} onChange={(e) => setAdded(e.target.value)} />
                     <button className={`${button} shrink-0`} disabled={!added.trim()}><Plus size={16} aria-hidden="true" />Add</button>

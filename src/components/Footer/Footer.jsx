@@ -97,14 +97,6 @@ const Footer = () => {
                 </li>
               ))}
             </ul>
-            <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1">
-              {googleLinks(business).map((link) => (
-                <li key={link.label}>
-                  <a href={link.href} target="_blank" rel="noopener noreferrer" className="inline-block py-1 text-sm font-semibold text-[#f6dc9b] underline underline-offset-4">{link.label}</a>
-                </li>
-              ))}
-            </ul>
-            <p lang="ta" className="mt-3 text-xs text-[#e9d9f0]/75">சோளிங்கர் பியூட்டி பார்லர் · திருமண மேக்கப்</p>
           </div>
 
           <div>
@@ -125,6 +117,14 @@ const Footer = () => {
             </ul>
           </div>
         </div>
+
+        <ul className="flex flex-wrap justify-center gap-x-8 gap-y-1 border-t border-[#e2b866]/25 py-4">
+          {googleLinks(business).map((link) => (
+            <li key={link.label}>
+              <a href={link.href} target="_blank" rel="noopener noreferrer" className="inline-block py-1 text-sm font-semibold text-[#f6dc9b]">{link.label}</a>
+            </li>
+          ))}
+        </ul>
 
         {/* Bottom bar; the extra space keeps the floating button clear of the text. */}
         <div className="flex flex-col items-center justify-between gap-2 border-t border-[#e2b866]/25 pt-5 pb-20 text-center text-xs text-[#e9d9f0]/75 md:flex-row md:pb-5 md:pr-20">

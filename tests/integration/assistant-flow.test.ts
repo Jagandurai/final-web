@@ -66,6 +66,11 @@ describe("assistant catalogue", () => {
     expect(services.find((s) => s.name === "Soft Curls")).toMatchObject({ group: "hairstyle" });
     expect(services.find((s) => s.name === "Glossy")).toMatchObject({ group: "makeup" });
   });
+  it("lists services with a gallery tag first", async () => {
+    const tagged = (await catalogue()).services.map((s) => Boolean(s.look));
+    expect(tagged[0]).toBe(true);
+    expect(tagged).toEqual([...tagged].sort((a, b) => Number(b) - Number(a)));
+  });
   it("links a service to the tag of the same name", async () => {
     expect((await catalogue()).services.find((s) => s.name === "HD Makeup")?.look?.value).toBe("hd-makeup");
   });

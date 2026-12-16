@@ -79,9 +79,12 @@ export async function catalogue(): Promise<Catalogue> {
       if (!services.some((s) => norm(s.name) === norm(look.label))) services.push({ name: look.label, group, description: "", look });
     }
   }
-  const hidden = new Set(assistant.hiddenServices.map(norm));
+  const hidden = new Set([...assistant.hiddenServices, ...assistant.removedServices].map(norm));
+  const order = assistant.serviceOrder.map(norm);
+  // Services with a gallery tag always come first. Within each part the owner's order applies.
+  const place = (s: Service) => (order.indexOf(norm(s.name)) + 1 || order.length + 1);
   return {
-    services: services.filter((s) => !hidden.has(norm(s.name))),
+    services: services.filter((s) => !hidden.has(norm(s.name))).sort((a, b) => Number(!a.look) - Number(!b.look) || place(a) - place(b)),
     gallery,
     greeting: assistant.welcomeMessage,
     menu: assistant.menu.filter((m) => m.show && m.label).map(({ key, label }) => ({ key, label })),

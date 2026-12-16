@@ -29,17 +29,28 @@ const cardStyles = [
   },
 ];
 
+// The home page counts grow on the 1st of every month, counted from December 2026.
+const START = { year: 2026, month: 11, makeups: 1100, customers: 2047 };
+const PER_MONTH = { makeups: 13, customers: 94 };
+
+function currentCounts(now = new Date()) {
+  const months = Math.max(0, (now.getFullYear() - START.year) * 12 + now.getMonth() - START.month);
+  return {
+    makeups: START.makeups + months * PER_MONTH.makeups,
+    customers: START.customers + months * PER_MONTH.customers,
+  };
+}
+
 const Experties = () => {
   const [makeupCompleted, setMakeupCompleted] = useState(0);
   const [happyClients, setHappyClients] = useState(0);
 
-  const targetMakeups = 1100;
-  const targetClients = 1500;
-
   useEffect(() => {
+    const { makeups: targetMakeups, customers: targetClients } = currentCounts();
+
     const makeupInterval = setInterval(() => {
       setMakeupCompleted((prev) => {
-        if (prev < targetMakeups) return prev + 10;
+        if (prev < targetMakeups) return Math.min(prev + 10, targetMakeups);
         clearInterval(makeupInterval);
         return targetMakeups;
       });
@@ -47,7 +58,7 @@ const Experties = () => {
 
     const clientInterval = setInterval(() => {
       setHappyClients((prev) => {
-        if (prev < targetClients) return prev + 10;
+        if (prev < targetClients) return Math.min(prev + 10, targetClients);
         clearInterval(clientInterval);
         return targetClients;
       });
@@ -168,7 +179,7 @@ const Experties = () => {
                 {happyClients}+
               </span>
               <span className="mt-1 block text-[12px] font-medium leading-5 text-[#665f6d] sm:text-sm md:text-base">
-                Happy Clients
+                Happy Customers
               </span>
             </div>
           </div>
