@@ -109,13 +109,11 @@ test("favourites persist and drive the Liked filter; logout hides it", async ({ 
   await page.reload();
   await expect(page.getByRole("button", { name: "Remove from favourites" })).toHaveCount(1);
 
-  if (isMobile) {
-    await page.getByRole("button", { name: "Open menu" }).click();
-    await page.getByRole("button", { name: "Liked" }).click();
-  } else {
+  // Phones have no Liked filter; saved looks are on the Favourites page.
+  if (!isMobile) {
     await page.getByRole("main").getByRole("button", { name: "Liked" }).last().click();
+    await expect(items(page)).toHaveCount(1);
   }
-  await expect(items(page)).toHaveCount(1);
 
   if (isMobile) {
     await page.getByRole("button", { name: "Open menu" }).click();

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { publicCategories } from "@/src/server/services/category.service";
 
 /** Plain links to published categories that have photographs, for visitors and search engines. */
-export default async function GalleryLinks({ parent, title = "Explore our looks in Sholinghur" }: { parent?: string; title?: string }) {
+export default async function GalleryLinks({ parent, title = "Explore our looks across Tamil Nadu" }: { parent?: string; title?: string }) {
   const all = await publicCategories(false).catch(() => []);
   const shown = all.filter((c) => !c.seo.noindex && (parent ? c.parent === parent : true));
   if (!shown.length) return null;

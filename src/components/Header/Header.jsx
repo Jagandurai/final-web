@@ -30,26 +30,11 @@ const UserIcon = ({ size = 16 }) => (
   </svg>
 );
 
-// Heart icon
-const HeartIcon = ({ size = 16 }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="currentColor"
-    aria-hidden="true"
-  >
-    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-  </svg>
-);
-
 const mobileLinks = [
   { href: "/", label: "Home" },
   { href: "/service", label: "Service" },
   { href: "/gallery", label: "Gallery", resetFilter: true },
   { href: "/contact", label: "Contact" },
-  { href: "/gallery", label: "Gallery", filter: "liked", icon: <HeartIcon size={15} />, iconLabel: "Liked", requiresAuth: true },
 ];
 
 // Get avatar letter from email.
@@ -149,18 +134,6 @@ export default function Navbar() {
   const handleLogout = () => {
     setUserMenuOpen(false);
     logout();
-  };
-
-  const handleMobileLiked = () => {
-    setOpen(false);
-    
-    // Navigate to gallery and trigger liked filter
-    if (pathname !== "/gallery") {
-      router.push("/gallery");
-    }
-    
-    // Dispatch event to open liked filter
-    window.dispatchEvent(new CustomEvent("gallery:open-liked"));
   };
 
   const handleMobileGallery = (resetFilter = false) => {
@@ -490,22 +463,15 @@ export default function Navbar() {
 
         {/* Navigation Links */}
         <ul className="flex flex-col space-y-3">
-          {navMobileLinks.map(({ href, label, filter, icon, iconLabel, requiresAuth, resetFilter }) => {
-            // Skip auth-required items if not logged in
-            if (requiresAuth && !isLoggedIn) return null;
-
+          {navMobileLinks.map(({ href, label, resetFilter }) => {
             // Active state based on current route and filter
-            const active = filter === "liked" 
-              ? pathname === "/gallery" && currentFilter === "liked"
-              : href === "/gallery" 
-                ? pathname === "/gallery" && currentFilter !== "liked"
-                : pathname === href || (href === "/blog" && pathname.startsWith("/blog/"));
+            const active = href === "/gallery"
+              ? pathname === "/gallery" && currentFilter !== "liked"
+              : pathname === href || (href === "/blog" && pathname.startsWith("/blog/"));
 
             const handleClick = () => {
               if (resetFilter) {
                 handleMobileGallery(true);
-              } else if (filter === "liked") {
-                handleMobileLiked();
               } else {
                 // Regular navigation
                 setOpen(false);
@@ -516,58 +482,29 @@ export default function Navbar() {
             };
 
             return (
-              <li key={href + (filter || "") + (resetFilter ? "-reset" : "")}>
-                {icon ? (
-                  <button
-                    type="button"
-                    onClick={handleClick}
-                    className={`
-                      flex items-center
-                      gap-3
-                      rounded-xl
-                      px-4 py-3
-                      text-base
-                      font-semibold
-                      tracking-wide
-                      transition-all
-                      duration-200
-                      w-full text-left
-                      ${
-                        active
-                          ? "bg-white text-[#7b1fa2] shadow-md"
-                          : "bg-white/8 text-white hover:bg-white/15"
-                      }
-                    `}
-                  >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20">
-                      {icon}
-                    </span>
-                    {iconLabel}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleClick}
-                    className={`
-                      flex items-center
-                      rounded-xl
-                      px-4 py-3
-                      text-base
-                      font-semibold
-                      tracking-wide
-                      transition-all
-                      duration-200
-                      w-full text-left
-                      ${
-                        active
-                          ? "bg-white text-[#7b1fa2] shadow-md"
-                          : "bg-white/8 text-white hover:bg-white/15"
-                      }
-                    `}
-                  >
-                    {label}
-                  </button>
-                )}
+              <li key={href}>
+                <button
+                  type="button"
+                  onClick={handleClick}
+                  className={`
+                    flex items-center
+                    rounded-xl
+                    px-4 py-3
+                    text-base
+                    font-semibold
+                    tracking-wide
+                    transition-all
+                    duration-200
+                    w-full text-left
+                    ${
+                      active
+                        ? "bg-white text-[#7b1fa2] shadow-md"
+                        : "bg-white/8 text-white hover:bg-white/15"
+                    }
+                  `}
+                >
+                  {label}
+                </button>
               </li>
             );
           })}
