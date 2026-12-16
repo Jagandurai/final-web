@@ -53,7 +53,7 @@ export default async function LookPage({ params }: Props) {
         {look.description && <p className="mt-4 text-sm leading-7 text-[#5f5866]">{look.description}</p>}
         <p className="mt-2 text-xs text-[#6a6270]">{refCode(look.id)}</p>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-          <LookActions slug={slug} id={look.id} title={look.title} imageUrl={look.image_url} />
+          <LookActions id={look.id} title={look.title} imageUrl={look.image_url} />
         </div>
         <Link href="/gallery" className="mt-6 inline-block rounded-full bg-[#7b1fa2] px-6 py-3 text-sm font-semibold text-white">View More Looks</Link>
       </div>

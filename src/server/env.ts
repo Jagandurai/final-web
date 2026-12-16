@@ -16,6 +16,9 @@ export function appEnv(): AppEnv {
   return process.env.VERCEL_ENV === "preview" ? "staging" : "development";
 }
 
+/** Development and preview copies must stay out of search results. */
+export const isIndexable = () => !["development", "staging"].includes(appEnv());
+
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
 export function parseMongoUri(uri: string) {

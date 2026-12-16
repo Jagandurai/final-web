@@ -386,9 +386,13 @@
   --card-ratio: 3 / 4;
 
   display: grid;
-  grid-template-columns: repeat(var(--column-count), minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   align-items: start;
+
+  // Same breakpoints as the column count in BodyImage.tsx; in CSS so server-rendered photos never jump.
+  @media (max-width: 1024px) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 768px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .item {

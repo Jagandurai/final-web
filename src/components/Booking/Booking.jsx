@@ -162,25 +162,32 @@ const Booking = () => {
                     alt="Booking form"
                     className={styles.image}
                   />
+                  <div className={styles.caption}>
+                    <small>Lovely Looks</small>
+                    <strong>Your moment, beautifully styled</strong>
+                  </div>
                 </div>
 
                 <div className={styles.formContent}>
                   <form onSubmit={handleSubmit}>
-                    <h1 className={styles.heading}>BOOK NOW</h1>
+                    <h1 className={styles.heading}>Book an Appointment</h1>
+                    <p className={styles.intro}>Share your details and preferred date.</p>
                     {looks.length > 0 && (
-                      <p style={{ marginBottom: 12, fontSize: 13 }}>
+                      <p className={styles.looks}>
                         Selected looks: {looks.map(refCode).join(", ")}
                       </p>
                     )}
 
                     <div className={styles.formRow}>
                       <div className={styles.nameField}>
+                        <label className={styles.label} htmlFor="booking-firstName">Name</label>
                         <input
                           type="text"
-                          name="firstName"
+                          id="booking-firstName"
+name="firstName"
                           value={formData.firstName}
                           onChange={handleChange}
-                          placeholder="First Name"
+                          placeholder="Your name"
                         />
                         {errors.firstName && (
                           <p className={styles.errorMessage}>
@@ -190,12 +197,14 @@ const Booking = () => {
                       </div>
 
                       <div className={styles.contactField}>
+                        <label className={styles.label} htmlFor="booking-phoneNumber">Phone</label>
                         <input
                           type="tel"
-                          name="phoneNumber"
+                          id="booking-phoneNumber"
+name="phoneNumber"
                           value={formData.phoneNumber}
                           onChange={handleChange}
-                          placeholder="Phone Number"
+                          placeholder="10-digit number"
                         />
                         {errors.phoneNumber && (
                           <p className={styles.errorMessage}>
@@ -207,9 +216,11 @@ const Booking = () => {
 
                     <div className={styles.formRow}>
                       <div className={styles.dateField}>
+                        <span className={styles.label}>Date</span>
                         {plainDate ? (
                           <input
                             type="date"
+                            aria-label="Preferred date"
                             name="date"
                             value={formData.date}
                             onChange={handleChange}
@@ -217,7 +228,7 @@ const Booking = () => {
                           />
                         ) : (
                           <details>
-                            <summary style={{ cursor: "pointer", padding: "8px 0" }}>
+                            <summary>
                               {formData.date ? `${niceDate(formData.date)}${formData.slot ? `, ${formData.slot}` : ""}` : "Choose a date"}
                             </summary>
                             <Calendar
@@ -234,12 +245,14 @@ const Booking = () => {
                       </div>
 
                       <div className={styles.serviceNameField}>
+                        <label className={styles.label} htmlFor="booking-serviceName">Service</label>
                         <input
                           type="text"
-                          name="serviceName"
+                          id="booking-serviceName"
+name="serviceName"
                           value={formData.serviceName}
                           onChange={handleChange}
-                          placeholder="Service Name"
+                          placeholder="e.g. Bridal"
                         />
                         {errors.serviceName && (
                           <p className={styles.errorMessage}>
@@ -253,12 +266,14 @@ const Booking = () => {
                     <input type="text" name="website" value={formData.website} onChange={handleChange} aria-hidden="true" tabIndex={-1} autoComplete="off" style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
 
                     <div className={styles.messageField}>
+                      <label className={styles.label} htmlFor="booking-message">Message (optional)</label>
                       <textarea
-                        name="message"
+                        id="booking-message"
+name="message"
                         value={formData.message}
                         onChange={handleChange}
-                        placeholder="Your Message"
-                        rows="4"
+                        placeholder="Anything we should know?"
+                        rows="3"
                       />
                     </div>
 

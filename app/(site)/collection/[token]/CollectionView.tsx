@@ -6,6 +6,7 @@ import { Check, Heart } from "lucide-react";
 import styles from "@/src/components/Gallery/BodyImage.module.scss";
 import ShareActions from "@/src/components/Share/ShareActions";
 import Lightbox from "@/src/components/Gallery/Lightbox";
+import PreviewActions from "@/src/components/Gallery/PreviewActions";
 import { useSettings } from "@/src/context/SettingsContext";
 import { publicUrl } from "@/src/lib/sharing";
 import { fillTemplate, refCode, thumb, track, whatsappLink, type GalleryImage } from "@/src/lib/shared";
@@ -94,11 +95,7 @@ export default function CollectionView({ token, name, description = "", images }
           onIndex={setPreview}
           onClose={() => setPreview(null)}
           protect={!gallery.allowDownload}
-          actions={(image) => (
-            <button type="button" className={`${styles.iconButton} text-white`} onClick={() => toggle(image.id)} aria-label="Shortlist this look">
-              {shortlist.includes(image.id) ? <Check size={22} /> : heart(image.id, 22)}
-            </button>
-          )}
+          actions={(image) => <PreviewActions image={image} selected={shortlist.includes(image.id)} onSelect={() => toggle(image.id)} />}
         />
       )}
     </div>

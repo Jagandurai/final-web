@@ -13,6 +13,7 @@ import * as categories from "@/src/server/services/category.service";
 import { signUpload, uploadFolder } from "@/src/server/services/cloudinary";
 import * as collections from "@/src/server/services/collection.service";
 import * as enquiries from "@/src/server/services/enquiry.service";
+import { retryEmails } from "@/src/server/services/assistant-flow.service";
 import * as images from "@/src/server/services/image-admin.service";
 import { assist } from "@/src/server/services/assistant.service";
 import { ensureQuestion } from "@/src/server/services/dimension.service";
@@ -97,8 +98,8 @@ const routes: Route[] = [
   ["DELETE", "categories/:id", ({ id, query }) => categories.deleteCategory(id, query.get("moveTo") || undefined)],
 
   ["GET", "tags", () => categories.listTags()],
-  ["POST", "tags", ({ body }) => mapped(categories.saveTag(null, body.name, body.dimension))],
-  ["PATCH", "tags/:id", ({ id, body }) => mapped(categories.saveTag(id, body.name, body.dimension))],
+  ["POST", "tags", ({ body }) => mapped(categories.saveTag(null, body.name, body.dimension, body.category ?? ""))],
+  ["PATCH", "tags/:id", ({ id, body }) => mapped(categories.saveTag(id, body.name, body.dimension, body.category))],
   ["DELETE", "tags/:id", ({ id }) => categories.deleteTag(id)],
 
   ["GET", "images", ({ query }) => images.listAdminImages(query)],
@@ -138,7 +139,12 @@ const routes: Route[] = [
   ["PATCH", "collections/:id", ({ id, body }) => collections.saveCollection(id, body)],
   ["DELETE", "collections/:id", ({ id }) => collections.deleteCollection(id)],
 
-  ["GET", "enquiries", ({ query }) => enquiries.listEnquiries(query)],
+  ["GET", "enquiries", async ({ query }) => {
+    const list = await enquiries.listEnquiries(query);
+    // Opening the appointments screen also retries any owner email that failed.
+    retryEmails().catch((error) => console.error("Email retry failed:", error));
+    return list;
+  }],
   ["PATCH", "enquiries/:id", ({ id, body }) => enquiries.updateEnquiry(id, body)],
 
   ["GET", "settings", async () => ({ settings: await readSettings(), uploadFolder: uploadFolder() })],

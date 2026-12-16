@@ -16,6 +16,7 @@ export const SYNONYMS: string[][] = [
   ["hairstyle", "hair style", "hair", "hairdo", "hair styling"],
   ["saree draping", "saree", "sari", "draping"],
   ["nail art", "nails", "manicure"],
+  ["mehendi", "mehndi", "henna"],
   ["facial", "skin care"],
   ["wedding", "marriage", "muhurtham", "kalyanam", "shaadi"],
   ["bridal", "bride"],

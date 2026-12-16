@@ -2,7 +2,7 @@ import styles from "./hero.module.scss";
 
 export default function Hero() {
   return (
-    <section className={styles.heroBanner}>
+    <section className={`banner-font ${styles.heroBanner}`}>
       <div className={styles.heroImage}></div>
       <div className={styles.shade}></div>
 

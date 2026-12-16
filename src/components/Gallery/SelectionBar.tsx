@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BookImage, CheckCheck, Heart, ListChecks, MoreHorizontal, X } from "lucide-react";
-import { FaWhatsapp } from "react-icons/fa";
+import { BookImage, CheckCheck, Heart, ListChecks, MessageCircleQuestion, MoreHorizontal, X } from "lucide-react";
 import ShareActions from "@/src/components/Share/ShareActions";
 import type { ShareTarget } from "@/src/lib/sharing";
 import { thumb } from "@/src/lib/shared";
@@ -70,7 +69,7 @@ export default function SelectionBar(p: Props) {
 
         <div className={styles.actions}>
           <button type="button" className={`${styles.act} ${styles.enquire}`} onClick={p.onEnquire} title="Send an enquiry to the salon on WhatsApp" aria-label="Enquire with the salon on WhatsApp">
-            <FaWhatsapp size={20} /> <span>Enquire</span>
+            <MessageCircleQuestion size={20} /> <span>Enquire</span>
           </button>
           <button type="button" className={`${styles.act} ${styles.book}`} onClick={p.onLookbook} title="Add to Lookbook" aria-label="Add selected images to Lookbook">
             <BookImage size={18} /> <span>Add to Lookbook</span>

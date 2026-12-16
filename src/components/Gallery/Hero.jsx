@@ -26,7 +26,7 @@ const stars = Array.from({ length: 26 }, (_, i) => ({
 export default function Hero() {
 
   return (
-    <section className={styles.hero} aria-label="Gallery banner">
+    <section className={`banner-font ${styles.hero}`} aria-label="Gallery banner">
       <span className={styles.aurora} aria-hidden="true" />
       {stars.map((s, i) => (
         <span
@@ -69,11 +69,10 @@ export default function Hero() {
         </div>
 
         <div className={styles.copy}>
-          <p className={styles.kicker}>
-            <i /> The Lovely Looks Portfolio
-          </p>
-
           <h1>
+            <span className={styles.kicker}>
+              <i /> Makeup &amp; Hairstyle Gallery in Sholinghur
+            </span>
             <span className={styles.l1}>Every Look,</span>
             <span className={styles.l2}>
               a <em>Masterpiece</em>

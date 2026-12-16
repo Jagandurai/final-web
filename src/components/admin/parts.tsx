@@ -9,7 +9,7 @@ import { refCode, thumb } from "@/src/lib/shared";
 
 export type Option = { id: string; label: string };
 export type Category = { id: string; name: string; parent: string | null; enabled: boolean };
-export type Tag = { id: string; name: string; slug: string };
+export type Tag = { id: string; name: string; slug: string; categories?: string[] };
 
 /** "Parent / Child" labels in tree order. */
 export function categoryOptions(categories: Category[]) {
@@ -20,6 +20,24 @@ export function categoryOptions(categories: Category[]) {
   return walk(null, "");
 }
 export const tagOptions = (tags: Tag[]) => tags.map((t) => ({ id: t.slug, label: t.name }));
+
+/**
+ * Tags that belong to the chosen categories, their parents or their subcategories.
+ * With no category chosen all are offered. Tags already picked, or with no category, always stay.
+ */
+export function tagsFor<T extends Tag>(tags: T[], categories: Category[], chosen: string[], picked: string[] = []) {
+  if (!chosen.length) return tags;
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  const line = (id: string) => {
+    const ids = [id];
+    for (let c = byId.get(id); c?.parent && ids.length <= categories.length; c = byId.get(c.parent)) ids.push(c.parent);
+    return ids;
+  };
+  const above = new Set(chosen.flatMap(line));
+  return tags.filter(
+    (t) => !t.categories?.length || picked.includes(t.slug) || t.categories.some((id) => above.has(id) || line(id).some((x) => chosen.includes(x))),
+  );
+}
 export const names = (options: Option[], chosen: string[]) =>
   options.filter((o) => chosen.includes(o.id)).map((o) => o.label).join(", ");
 export const yesNo = (value: boolean) => (value ? "Yes" : "No");

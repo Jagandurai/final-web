@@ -8,7 +8,7 @@ export default function Hero() {
   const { openForm } = useBookingContext();
 
   return (
-    <section className="relative flex h-[72vh] items-center justify-center overflow-hidden text-center text-white md:h-[84vh]">
+    <section className="banner-font relative flex h-[72vh] items-center justify-center overflow-hidden text-center text-white md:h-[84vh]">
       <div className="absolute inset-0 z-[1]">
         <video
           className={`h-full w-full object-cover object-center transition-opacity duration-300 ease-out xl:object-[50%_20%] ${
@@ -37,7 +37,7 @@ export default function Hero() {
         </span>
 
         <h1 className="mt-4 text-[1.9rem] font-extrabold leading-tight text-white drop-shadow-[0_8px_22px_rgba(0,0,0,0.22)] sm:text-[2.4rem] md:text-[3.1rem]">
-          Our Premium Beauty Services
+          Beauty Salon Services in Sholinghur
         </h1>
 
         <p className="mt-3 max-w-[620px] text-sm leading-7 text-white/90 sm:text-base md:text-[1rem] md:leading-8">

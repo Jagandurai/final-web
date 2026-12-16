@@ -5,7 +5,7 @@ import { GenerateButton } from "@/src/components/admin/AiMetadata";
 import Wizard from "@/src/components/admin/Wizard";
 import { api, attempt, Check, Field, input, State, useApi, ask } from "@/src/components/admin/ui";
 import { hashFile, uploadToCloud } from "@/src/components/admin/upload";
-import { categoryOptions, Chips, FileButton, names, tagOptions, yesNo, type Category, type Tag } from "@/src/components/admin/parts";
+import { categoryOptions, Chips, FileButton, names, tagOptions, tagsFor, yesNo, type Category, type Tag } from "@/src/components/admin/parts";
 import { refCode, thumb } from "@/src/lib/shared";
 
 type Image = {
@@ -106,7 +106,7 @@ function Form({ image }: { image: Image }) {
           content: (
             <>
               <Chips label="Categories" options={options} value={form.categories} onChange={(v) => set({ categories: v })} />
-              <Chips label="Tags" options={tagOptions(tags)} value={form.tags} onChange={(v) => set({ tags: v })} />
+              <Chips label="Tags" options={tagOptions(tagsFor(tags, categories, form.categories, form.tags))} value={form.tags} onChange={(v) => set({ tags: v })} />
             </>
           ),
         },

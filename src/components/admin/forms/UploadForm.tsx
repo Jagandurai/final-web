@@ -6,7 +6,7 @@ import { ImagePlus } from "lucide-react";
 import Wizard from "@/src/components/admin/Wizard";
 import { api, Check, useApi } from "@/src/components/admin/ui";
 import { ACCEPT, fileProblem, hashFile, uploadToCloud } from "@/src/components/admin/upload";
-import { categoryOptions, Chips, names, tagOptions, yesNo, type Category, type Tag } from "@/src/components/admin/parts";
+import { categoryOptions, Chips, names, tagOptions, tagsFor, yesNo, type Category, type Tag } from "@/src/components/admin/parts";
 
 type Job = { key: string; file: File; progress: number; state: "waiting" | "uploading" | "done" | "failed" | "skipped"; note: string };
 
@@ -131,7 +131,7 @@ export default function UploadForm() {
           content: (
             <>
               <Chips label="Categories" options={options} value={chosen} onChange={setChosen} />
-              {tags.length > 0 && <Chips label="Tags (optional)" options={tagOptions(tags)} value={chosenTags} onChange={setChosenTags} />}
+              {tags.length > 0 && <Chips label="Tags (optional)" options={tagOptions(tagsFor(tags, categories, chosen, chosenTags))} value={chosenTags} onChange={setChosenTags} />}
             </>
           ),
         },

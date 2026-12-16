@@ -88,6 +88,16 @@ function Editor({ start, reload }: { start: Business; reload: () => void }) {
         <Section step={3} title="Social media" text="Full links to your pages. Optional.">
           <div className="grid gap-3 sm:grid-cols-2">{socials.map(([key, label]) => <div key={key}>{text(key, label)}</div>)}</div>
         </Section>
+        <Section step={4} title="Google" text="Keep name, address, phone and hours the same as on your Google Business Profile.">
+          {text("googleName", "Name on Google")}
+          {text("googleBusinessUrl", "Google Business Profile link")}
+          {text("reviewsUrl", "Google reviews link", "Optional. Empty uses the profile link.")}
+          {text("mapsUrl", "Google Maps link")}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {text("latitude", "Latitude", "From the pin in Google Maps")}
+            {text("longitude", "Longitude")}
+          </div>
+        </Section>
         <button className={`${primary} w-full sm:w-auto`} disabled={busy}>{busy ? "Saving…" : "Save changes"}</button>
       </WithPreview>
     </form>

@@ -40,7 +40,7 @@ export default function SeoEditor({ page }: { page: Key }) {
   const { defaults } = data.settings.seo;
   // The same fallbacks the website itself uses, so the previews are truthful.
   const title = value.title || ready.title;
-  const description = value.description || defaults.description || ready.description;
+  const description = value.description || ready.description || defaults.description;
   const image = value.ogImage || defaults.ogImage || data.settings.content.heroImage;
   const own = Boolean(value.title || value.description);
   const set = (change: Partial<Seo>) => setValue({ ...value, ...change });

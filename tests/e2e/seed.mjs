@@ -9,6 +9,9 @@ export const fakeEnv = {
   CLOUDINARY_API_KEY: "000000",
   CLOUDINARY_API_SECRET: "fake",
   RESEND_API_KEY: "re_fake",
+  GROQ_API_KEY: "",
+  GROQ_MODEL: "",
+  GROQ_VISION_MODEL: "",
 };
 
 export const ADMIN = "admin@example.com";

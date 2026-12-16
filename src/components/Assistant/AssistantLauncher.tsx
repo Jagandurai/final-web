@@ -20,8 +20,8 @@ export type AssistantInfo = {
 
 // Only the button ships with each page; the panel loads on first use.
 const Panel = dynamic(() => import("./AssistantPanel"), { ssr: false });
-const STORE = "ll_assistant";
-const CHAT = "ll_assistant_chat";
+const STORE = "ll_assistant_flow";
+const CHAT = "ll_assistant_flow";
 const HIDDEN = "ll_assistant_greeting";
 
 export default function AssistantLauncher({ info }: { info: AssistantInfo }) {

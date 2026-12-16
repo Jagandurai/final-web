@@ -207,6 +207,8 @@ export async function deleteCategory(id: string, moveTo?: string) {
   }
   if (moveTo) await Image.updateMany({ categories: id }, { $addToSet: { categories: moveTo } });
   await Image.updateMany({ categories: id }, { $pull: { categories: id } });
+  if (moveTo) await Tag.updateMany({ categories: id }, { $addToSet: { categories: moveTo } });
+  await Tag.updateMany({ categories: id }, { $pull: { categories: id } });
   await Category.updateMany({ parent: id }, { parent: row.parent ?? null });
   await Category.findByIdAndDelete(id);
 }
@@ -233,21 +235,40 @@ export async function listTags() {
     name: t.name,
     slug: t.slug,
     dimension: t.dimension ?? "",
+    categories: (t.categories ?? []).map(String),
   }));
 }
 
-export async function saveTag(id: string | null, name: unknown, dimension?: unknown) {
+async function tagCategory(value: unknown) {
+  if (!isValidObjectId(value) || !(await Category.exists({ _id: value }))) throw new ApiError(400, "Choose a category for the tag");
+  return String(value);
+}
+
+/**
+ * Creating a name that already exists under another category links the tag to this one too.
+ * Editing with a category moves the tag to it.
+ */
+export async function saveTag(id: string | null, name: unknown, dimension?: unknown, category?: unknown) {
   await connectDB();
   const clean = text(name, 40);
   if (!slugify(clean)) throw new ApiError(400, "Tag name is required");
   if (id) {
-    const update = { name: clean, ...(dimension !== undefined && { dimension: dimensionKey(dimension) }) };
+    const update = {
+      name: clean,
+      ...(dimension !== undefined && { dimension: dimensionKey(dimension) }),
+      ...(category !== undefined && { categories: [await tagCategory(category)] }),
+    };
     const tag = await Tag.findByIdAndUpdate(id, update, { returnDocument: "after" });
     if (!tag) throw new ApiError(404, "Tag not found");
     return tag;
   }
-  if (await Tag.exists({ slug: slugify(clean) })) throw new ApiError(409, "Tag already exists");
-  return Tag.create({ name: clean, slug: slugify(clean), dimension: dimensionKey(dimension ?? "") });
+  const link = category === undefined ? null : await tagCategory(category);
+  const existing = await Tag.findOne({ slug: slugify(clean) });
+  if (existing) {
+    if (!link || existing.categories.some((c) => String(c) === link)) throw new ApiError(409, "Tag already exists");
+    return Tag.findByIdAndUpdate(existing._id, { $addToSet: { categories: link } }, { returnDocument: "after" });
+  }
+  return Tag.create({ name: clean, slug: slugify(clean), dimension: dimensionKey(dimension ?? ""), categories: link ? [link] : [] });
 }
 
 export async function deleteTag(id: string) {

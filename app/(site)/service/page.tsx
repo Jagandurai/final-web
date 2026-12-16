@@ -5,13 +5,14 @@ import Content from "@/src/components/Service/ContentSection";
 import ExpandingGallery from "@/src/components/Service/ExpandingGallery";
 import Booknow from "@/src/components/Service/booknow";
 import { getSettings } from "@/src/server/services/settings.service";
+import GalleryLinks from "@/src/components/Gallery/GalleryLinks";
 import JsonLd from "@/src/components/JsonLd";
-import { pageMetadata } from "@/src/server/services/seo";
+import { breadcrumbJsonLd, BUSINESS_ID, pageMetadata } from "@/src/server/services/seo";
 
 export const generateMetadata = () => pageMetadata("service");
 
 export default async function ServicePage() {
-  const { business, content } = await getSettings();
+  const { content } = await getSettings();
   return (
     <main>
       <JsonLd
@@ -21,14 +22,17 @@ export default async function ServicePage() {
             "@type": "Service",
             name: service.title,
             description: service.description,
-            provider: { "@type": "BeautySalon", name: business.name },
+            provider: { "@id": BUSINESS_ID },
+            areaServed: "Sholinghur",
           })),
         }}
       />
+      <JsonLd data={breadcrumbJsonLd([{ name: "Services", path: "/service" }])} />
       <Hero />
       <Customized />
       <Switching />
       <ExpandingGallery /> 
+      <GalleryLinks />
       <Booknow />
       <Content />
     </main>

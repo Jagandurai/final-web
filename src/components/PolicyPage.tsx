@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { policies } from "@/src/content/policies";
+import { SITE_URL } from "@/src/lib/shared";
 import { appEnv } from "@/src/server/env";
 import { getSettings } from "@/src/server/services/settings.service";
 
@@ -10,6 +11,8 @@ export const policyMetadata = async (slug: Slug): Promise<Metadata> => {
   const policy = (await getSettings()).policies[slug];
   return {
     title: `${policy.title} | Lovely Looks`,
+    description: `${policy.title} of Lovely Looks Beauty Salon, Sholinghur.`,
+    alternates: { canonical: `${SITE_URL}/${slug}` },
     ...(!policy.approved && { robots: { index: false, follow: false } }),
   };
 };

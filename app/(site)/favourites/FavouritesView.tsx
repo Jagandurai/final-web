@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 import { ArrowLeft, BookImage, CalendarCheck, Check, Heart, Trash2, X } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import Lightbox from "@/src/components/Gallery/Lightbox";
+import PreviewActions from "@/src/components/Gallery/PreviewActions";
 import ShareActions from "@/src/components/Share/ShareActions";
 import EnquirySheet, { type EnquiryRequest } from "@/src/components/Enquiry/EnquirySheet";
 import { useBookingContext } from "@/src/components/Booking/BookingContext";
@@ -156,7 +157,7 @@ export default function FavouritesView() {
       </div>
 
       {preview !== null && images?.[preview] && (
-        <Lightbox images={images} index={preview} onIndex={setPreview} onClose={() => setPreview(null)} protect={!settings.gallery.allowDownload} actions={() => null} />
+        <Lightbox images={images} index={preview} onIndex={setPreview} onClose={() => setPreview(null)} protect={!settings.gallery.allowDownload} actions={(image) => <PreviewActions image={image} selected={chosen.includes(image.id)} onSelect={() => setChosen((c) => (c.includes(image.id) ? c.filter((i) => i !== image.id) : [...c, image.id]))} />} />
       )}
       {enquiry && <EnquirySheet request={enquiry} onClose={() => setEnquiry(null)} />}
     </main>

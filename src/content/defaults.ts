@@ -19,6 +19,16 @@ export const defaults = {
     twitter: "https://twitter.com",
     instagram: "https://instagram.com",
     pinterest: "https://pinterest.com",
+    /** The name exactly as the Google Business Profile shows it. */
+    googleName: "Lovely Looks Beauty Salon",
+    googleBusinessUrl: "https://share.google/T7bqdQQzelmAs0zk0",
+    /** Optional direct "reviews" link; empty uses the profile link. */
+    reviewsUrl: "",
+    /** The listing already embedded on the Contact page. */
+    mapsUrl: "https://www.google.com/maps?cid=6159394931331565950",
+    /** Copy from the Google Maps pin; empty leaves coordinates out. */
+    latitude: "",
+    longitude: "",
   },
   gallery: { shuffle: true, allowDownload: false, showEmptyCategories: false },
   messages: {
@@ -49,7 +59,28 @@ export const defaults = {
     autoMinimize: true,
     /** Quick actions the owner has switched off, comma separated: explore, favourites, lookbooks, book, contact. */
     hiddenActions: "",
-    welcomeMessage: "Hi! Welcome to Lovely Looks. Let me help you find the perfect look for your special occasion.",
+    /** Service names the owner has switched off in the chat. */
+    hiddenServices: [""],
+    welcomeMessage: "Hi! 👋 Welcome to Lovely Looks. How can I help you today?",
+    /** The first choices a visitor sees. The key says what a choice does; the wording is the owner's. */
+    menu: [
+      { key: "explore", label: "Explore Services", show: true },
+      { key: "makeup", label: "Book Makeup", show: true },
+      { key: "hairstyle", label: "Book Hairstyle", show: true },
+      { key: "gallery", label: "Explore Gallery", show: true },
+      { key: "find", label: "Find My Look", show: true },
+    ],
+    /** `options` are the follow-up answers, separated by commas. */
+    occasions: [
+      { label: "Wedding", question: "Are you the bride, bridesmaid or a guest?", options: "Bride, Bridesmaid, Guest" },
+      { label: "Engagement", question: "Are you the bride-to-be or a guest?", options: "Bride-to-be, Guest" },
+      { label: "Reception", question: "Are you the bride or a guest?", options: "Bride, Guest" },
+      { label: "Birthday", question: "Is it your birthday or are you attending as a guest?", options: "It's my birthday, Guest" },
+      { label: "Party", question: "What kind of look would you prefer?", options: "Natural & Simple, Soft Glam, Bold & Glamorous" },
+      { label: "Festival", question: "Would you prefer a traditional or modern look?", options: "Traditional, Modern" },
+      { label: "Photoshoot", question: "What type of photoshoot are you preparing for?", options: "Bridal, Maternity, Portfolio, Family" },
+    ],
+    preferences: ["Natural & Simple", "Soft Glam", "Traditional", "Bold & Glamorous"],
     fallbackMessage: "I can help you find looks and check dates. Please choose an option below.",
     whatsappMessage: "Hi Lovely Looks! I found these looks with your assistant. Please share your availability and pricing.",
     language: "English",
@@ -100,6 +131,11 @@ export const defaults = {
     contactIntro:
       "We are here to help. Please get in touch with us using the form or the contact details below. Whether it is bridal makeup, beauty services, or general enquiries, our team would love to hear from you.",
     services: serviceContent.map(({ title, description, videoUrl }) => ({ title, description, videoUrl })),
+    /** Bookable beauty and hairstyle services offered by the Beauty Assistant. Makeup services are the list above. */
+    salonServices: [
+      ...["Haircuts & Styling", "Hair Colouring & Highlighting", "Hair Spa", "Hair Straightening", "Keratin Treatment", "D-Tan", "Hydrafacial", "Nail Care"].map((name) => ({ name, group: "beauty", gallery: "" })),
+      { name: "Hair Styling", group: "hairstyle", gallery: "" },
+    ],
     testimonials: comments.map(({ name, post, comment, img }) => ({ name, post, comment, img })),
     faqs,
   },

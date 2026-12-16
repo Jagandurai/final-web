@@ -10,7 +10,7 @@ import { categoryOptions, type Category } from "@/src/components/admin/parts";
 import { SUGGESTED_DIMENSIONS } from "@/src/content/assistantVocabulary";
 import { thumb } from "@/src/lib/shared";
 
-export type TagRow = { id: string; name: string; slug: string; dimension?: string };
+export type TagRow = { id: string; name: string; slug: string; dimension?: string; categories?: string[] };
 type Changes = { addCategories: string[]; removeCategories: string[]; addTags: string[]; removeTags: string[] };
 
 const none: Changes = { addCategories: [], removeCategories: [], addTags: [], removeTags: [] };
@@ -58,10 +58,10 @@ export default function BulkOrganise({
 
   const createNew = async () => {
     const { kind, name, dimension, parent } = create;
-    if (!name.trim()) return;
+    if (!name.trim() || (kind === "tag" && !parent)) return;
     await attempt(async () => {
       if (kind === "tag") {
-        const tag = await api<TagRow>("tags", "POST", { name, dimension });
+        const tag = await api<TagRow>("tags", "POST", { name, dimension, category: parent });
         add("addTags", tag.slug);
       } else {
         const category = await api<{ id: string }>("categories", "POST", { name, dimension, parent: parent || null, published: true, enabled: true });
@@ -122,13 +122,11 @@ export default function BulkOrganise({
             <option value="">Not used by the assistant</option>
             {SUGGESTED_DIMENSIONS.map((s) => <option key={s.dimension} value={s.dimension}>{s.label}</option>)}
           </Select>
-          {create.kind === "category" && (
-            <Select className={`${input} !w-full`} aria-label="Inside" value={create.parent} onChange={(e) => setCreate({ ...create, parent: e.target.value })}>
-              <option value="">Top level</option>
-              {categoryLabels.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-            </Select>
-          )}
-          <button type="button" className={`${primary} !w-full sm:col-span-2 lg:col-span-4`} disabled={!create.name.trim()} onClick={createNew}><Plus size={16} aria-hidden="true" />Create and add</button>
+          <Select className={`${input} !w-full`} aria-label={create.kind === "tag" ? "Category for the tag" : "Inside"} value={create.parent} onChange={(e) => setCreate({ ...create, parent: e.target.value })}>
+            <option value="">{create.kind === "tag" ? "Choose category…" : "Top level"}</option>
+            {categoryLabels.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </Select>
+          <button type="button" className={`${primary} !w-full sm:col-span-2 lg:col-span-4`} disabled={!create.name.trim() || (create.kind === "tag" && !create.parent)} onClick={createNew}><Plus size={16} aria-hidden="true" />Create and add</button>
         </div>
       </details>
 

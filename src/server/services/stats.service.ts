@@ -29,6 +29,10 @@ export const PUBLIC_EVENTS = [
   "assistant_share",
   "assistant_whatsapp",
   "assistant_no_match",
+  "assistant_tap",
+  "assistant_look",
+  "assistant_date",
+  "assistant_recommend",
   "album_view",
   "blog_view",
   "blog_whatsapp_share",
@@ -50,7 +54,9 @@ export async function recordEvent(type: string, ref = "") {
 export async function recordPublicEvent(type: unknown, ref: unknown) {
   const name = String(type);
   const id = String(ref ?? "");
-  if (!PUBLIC_EVENTS.includes(name) || (id && !isValidObjectId(id) && !/^[\w-]{10,40}$/.test(id))) {
+  // A tapped suggestion is counted by its wording: short, with no long run of digits.
+  const wording = (name === "assistant_tap" || name === "assistant_look") && /^(?!.*\d{5})[\p{L}\p{M}\p{N} &+'’.,()\/-]{1,60}$/u.test(id);
+  if (!PUBLIC_EVENTS.includes(name) || (id && !wording && !isValidObjectId(id) && !/^[\w-]{10,40}$/.test(id))) {
     throw new ApiError(400, "Unknown event");
   }
   await recordEvent(name, id);
@@ -123,9 +129,12 @@ export async function analytics(from?: string | null, to?: string | null) {
     shortlistedImages: await pictured(await top(["favorite", "shortlist"], start, end)),
     likedImages: await pictured(await top(["favorite"], start, end)),
     blogArticles: await blogTop(start, end),
-    assistantOptions: await topWords("assistant_option", start, end),
-    assistantKeywords: await topWords("assistant_keyword", start, end, 15),
-    assistantWishes: await topWords("assistant_wish", start, end),
+    assistantServices: await topWords("assistant_service", start, end),
+    assistantOccasions: await topWords("assistant_occasion", start, end),
+    assistantLooks: await topWords("assistant_look", start, end),
+    assistantTaps: await topWords("assistant_tap", start, end),
+    assistantAsked: await topWords("assistant_asked", start, end),
+    assistantUnlisted: await topWords("assistant_unlisted", start, end),
   };
 }
 

@@ -6,7 +6,7 @@ import { useState } from "react";
 import Wizard from "@/src/components/admin/Wizard";
 import Picker, { type PickedImage } from "@/src/components/admin/Picker";
 import { api, attempt, Check, Field, input, State, useApi } from "@/src/components/admin/ui";
-import { Chips, FileButton, names, PhotoStrip, tagOptions, uploadPhoto, usePhotoUrls, yesNo, type Tag } from "@/src/components/admin/parts";
+import { Chips, FileButton, names, PhotoStrip, tagOptions, tagsFor, uploadPhoto, usePhotoUrls, yesNo, type Category, type Tag } from "@/src/components/admin/parts";
 import { refCode, slugify } from "@/src/lib/shared";
 
 type Album = {
@@ -23,7 +23,7 @@ type Album = {
 };
 
 function Form({ album }: { album: Partial<Album> }) {
-  const categories = useApi<{ id: string; name: string }[]>("categories").data ?? [];
+  const categories = useApi<Category[]>("categories").data ?? [];
   const tags = useApi<Tag[]>("tags").data ?? [];
   const comparisons = useApi<{ id: string; title: string }[]>("transformations").data ?? [];
   const [start] = useState(() => ({
@@ -86,7 +86,7 @@ function Form({ album }: { album: Partial<Album> }) {
           content: (
             <>
               <Chips label="Categories" options={options} value={form.categories} onChange={(v) => set({ categories: v })} />
-              <Chips label="Tags" options={tagOptions(tags)} value={form.tags} onChange={(v) => set({ tags: v })} />
+              <Chips label="Tags" options={tagOptions(tagsFor(tags, categories, form.categories, form.tags))} value={form.tags} onChange={(v) => set({ tags: v })} />
               {comparisons.length > 0 && (
                 <Field label="Before and after (optional)">
                   <Select className={input} value={form.transformationId} onChange={(e) => set({ transformationId: e.target.value })}>

@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 import { ArrowDown, ArrowLeft, ArrowUp, Check, ImageUp, Link2, Pencil, Plus, Send, Trash2, X } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import Lightbox from "@/src/components/Gallery/Lightbox";
+import PreviewActions from "@/src/components/Gallery/PreviewActions";
 import ShareActions from "@/src/components/Share/ShareActions";
 import EnquirySheet, { type EnquiryRequest } from "@/src/components/Enquiry/EnquirySheet";
 import { useImages } from "@/src/components/Lookbook/useImages";
@@ -124,7 +125,7 @@ export default function LookbookDetail({ id }: { id: string }) {
             </header>
             <div className={styles.actions} role="toolbar" aria-label="Lookbook actions">
               {!edit && <button type="button" className={styles.act} onClick={() => setEdit(true)}><Pencil size={16} /> Rename</button>}
-              <Link href="/gallery" className={styles.act}><Plus size={16} /> Add More Photographs</Link>
+              <Link href="/gallery" className={styles.act}><Plus size={16} /> Add Photos</Link>
               {images.length > 0 && (
                 <>
                   <ShareActions variant="dark" target={target} />
@@ -191,7 +192,7 @@ export default function LookbookDetail({ id }: { id: string }) {
       </div>
 
       {preview !== null && images[preview] && (
-        <Lightbox images={images} index={preview} onIndex={setPreview} onClose={() => setPreview(null)} protect={!settings.gallery.allowDownload} actions={() => null} />
+        <Lightbox images={images} index={preview} onIndex={setPreview} onClose={() => setPreview(null)} protect={!settings.gallery.allowDownload} actions={(image) => <PreviewActions image={image} selected={chosen.includes(image.id)} onSelect={() => setChosen((c) => (c.includes(image.id) ? c.filter((i) => i !== image.id) : [...c, image.id]))} />} />
       )}
       {enquiry && <EnquirySheet request={enquiry} onClose={() => setEnquiry(null)} />}
     </main>

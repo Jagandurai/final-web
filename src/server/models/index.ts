@@ -46,6 +46,8 @@ export const Tag = define(
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true },
     dimension: { type: String, default: "" },
+    /** The categories this tag is offered under. */
+    categories: { type: [{ type: Schema.Types.ObjectId, ref: "Category" }], default: [] },
   }),
 );
 
@@ -99,6 +101,10 @@ export const Enquiry = define(
       notes: { type: String, default: "" },
       fingerprint: { type: String, index: true },
       slot: { type: String, default: "" },
+      /** "assistant" for bookings made in the Beauty Assistant. */
+      source: { type: String, default: "" },
+      /** The owner's email could not be sent yet; it is retried. */
+      emailPending: { type: Boolean, default: false, index: true },
     },
     { timestamps: true },
   ),

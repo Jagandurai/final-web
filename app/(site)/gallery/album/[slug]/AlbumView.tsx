@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Heart } from "lucide-react";
 import BeforeAfter from "@/src/components/Gallery/BeforeAfter";
 import Lightbox from "@/src/components/Gallery/Lightbox";
+import PreviewActions from "@/src/components/Gallery/PreviewActions";
 import ShareActions from "@/src/components/Share/ShareActions";
 import EnquirySheet, { type EnquiryRequest } from "@/src/components/Enquiry/EnquirySheet";
 import { useFavorites } from "@/src/context/FavoritesContext";
@@ -43,10 +44,10 @@ export default function AlbumView({ album }: { album: Album }) {
             <button type="button" className="block w-full" onClick={() => setPreview(index)}>
               <img src={thumb(image.image_url, 900)} alt={image.alt || image.title || `${album.name} look ${refCode(image.id)}`} loading={index ? "lazy" : "eager"} className="w-full rounded-2xl" />
             </button>
-            <button type="button" aria-label={favorites.has(image.id) ? "Remove from Favourites" : "Add to Favourites"} title={favorites.has(image.id) ? "Remove from Favourites" : "Add to Favourites"} onClick={() => favorites.toggle(image.id)} className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/90">
+            <button type="button" aria-label={favorites.has(image.id) ? "Remove from Favourites" : "Add to Favourites"} title={favorites.has(image.id) ? "Remove from Favourites" : "Add to Favourites"} onClick={() => favorites.toggle(image.id)} className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90">
               <Heart size={18} fill={favorites.has(image.id) ? "#e91e63" : "none"} color={favorites.has(image.id) ? "#e91e63" : "#000"} />
             </button>
-            <span className="absolute right-2 top-12"><LookbookButton imageId={image.id} previews={[image.image_url]} /></span>
+            <LookbookButton imageId={image.id} previews={[image.image_url]} />
           </div>
         ))}
       </div>
@@ -63,14 +64,7 @@ export default function AlbumView({ album }: { album: Album }) {
           onIndex={setPreview}
           onClose={() => setPreview(null)}
           protect={!settings.gallery.allowDownload}
-          actions={(image) => (
-            <>
-              <button type="button" aria-label={favorites.has(image.id) ? "Remove from Favourites" : "Add to Favourites"} title={favorites.has(image.id) ? "Remove from Favourites" : "Add to Favourites"} onClick={() => favorites.toggle(image.id)} className="p-2 text-white">
-                <Heart size={22} fill={favorites.has(image.id) ? "currentColor" : "none"} />
-              </button>
-              <LookbookButton imageId={image.id} variant="lightbox" previews={[image.image_url]} />
-            </>
-          )}
+          actions={(image) => <PreviewActions image={image} category={album.name} />}
         />
       )}
       {enquiry && <EnquirySheet request={enquiry} onClose={() => setEnquiry(null)} />}

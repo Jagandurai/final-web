@@ -14,7 +14,7 @@ type Policy = SiteSettings["policies"]["terms"];
 type Item = Record<string, string>;
 
 // Every field of an entry: a new entry must send them all, or the server fills the gaps with sample text.
-const ENTRY_FIELDS = { services: ["title", "description", "videoUrl"], testimonials: ["name", "post", "comment", "img"], faqs: ["question", "answer"] };
+const ENTRY_FIELDS = { services: ["title", "description", "videoUrl"], testimonials: ["name", "post", "comment", "img"], faqs: ["question", "answer"], salonServices: ["name", "group", "gallery"] };
 
 const photo = (value: string) => value && <img src={photoSrc(value, 200)} alt="" className="h-16 w-16 rounded-xl object-cover" />;
 const short = (value: string) => value && <span className="line-clamp-3 whitespace-pre-line">{value}</span>;
@@ -76,7 +76,7 @@ function Editor({ form, settings }: { form: ContentFormKey; settings: SiteSettin
   const set = (change: Partial<Content> | Partial<Policy>) => setValue((v) => ({ ...v, ...change }));
 
   /** A list step: the fields for `keys` of every entry, with add, remove and reorder. */
-  const listStep = (title: string, name: "services" | "testimonials" | "faqs", noun: string, fields: [key: string, label: string, kind?: "long" | "image"][], required?: string): Step => {
+  const listStep = (title: string, name: "services" | "testimonials" | "faqs" | "salonServices", noun: string, fields: [key: string, label: string, kind?: "long" | "image"][], required?: string): Step => {
     const items = content[name] as Item[];
     return {
       title,
@@ -149,6 +149,7 @@ function Editor({ form, settings }: { form: ContentFormKey; settings: SiteSettin
       listStep("Names", "services", "Service", [["title", "Service name"]], "title"),
       listStep("Descriptions", "services", "Service", [["title", "Service name"], ["description", "Description", "long"]]),
       listStep("Videos", "services", "Service", [["title", "Service name"], ["videoUrl", "Video link"]]),
+      listStep("Beauty & hair", "salonServices", "Other service", [["name", "Service name"], ["group", "Type: beauty, makeup or hairstyle"], ["gallery", "Matching gallery tag (optional)"]], "name"),
     ],
     footer: () => [
       textStep("Footer", [["footerAbout", "About your salon"]], "Shown at the bottom of every page."),
@@ -208,7 +209,7 @@ function Editor({ form, settings }: { form: ContentFormKey; settings: SiteSettin
       steps={steps[form]()}
       onSubmit={() => {
         // Only send what this form edits, so other forms' changes are left alone.
-        const keys = { home: ["heroImage", "welcomeText1", "welcomeText2", "exclusiveImage", "trialImage", "showcaseImages"], services: ["services"], footer: ["footerAbout", "contactIntro"], testimonials: ["testimonials"], faqs: ["faqs"] };
+        const keys = { home: ["heroImage", "welcomeText1", "welcomeText2", "exclusiveImage", "trialImage", "showcaseImages"], services: ["services", "salonServices"], footer: ["footerAbout", "contactIntro"], testimonials: ["testimonials"], faqs: ["faqs"] };
         const body = policy ? { policies: { [form]: value } } : { content: Object.fromEntries(keys[form].map((k) => [k, content[k as keyof Content]])) };
         return attempt(() => saveWithImages(body, (resolved) => api("settings/content", "PATCH", resolved)), "Saved. The website is updated.");
       }}

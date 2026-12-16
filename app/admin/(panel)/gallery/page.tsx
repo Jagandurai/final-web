@@ -5,18 +5,22 @@ import Select from "@/src/components/admin/Select";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   api, attempt, button, card, danger, input, Modal, State, Tabs, useApi, ask } from "@/src/components/admin/ui";
-import { ArrowDown, ArrowUp, Eye, EyeOff, LayoutGrid, List, Maximize2, SlidersHorizontal, Pencil, RotateCcw, Square, Trash2, X as Close } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, LayoutGrid, List, Maximize2, SlidersHorizontal, Tag as TagIcon, Pencil, RotateCcw, Square, Trash2, X as Close } from "lucide-react";
 import { Banner } from "@/src/components/admin/charts";
 import { BulkMetadata } from "@/src/components/admin/AiMetadata";
 import BulkOrganise, { type TagRow } from "@/src/components/admin/BulkOrganise";
 import { SUGGESTED_DIMENSIONS } from "@/src/content/assistantVocabulary";
 import AlbumsTab from "@/src/components/admin/AlbumsTab";
 import TransformationsTab from "@/src/components/admin/TransformationsTab";
-import { categoryOptions, type Category } from "@/src/components/admin/parts";
+import { categoryOptions, tagsFor, type Category } from "@/src/components/admin/parts";
+import PhotoViewer from "@/src/components/admin/PhotoViewer";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check as Tick } from "lucide-react";
 import { refCode, thumb } from "@/src/lib/shared";
+
+// The same pin the public gallery shows.
+const PIN_ICON = "https://img.icons8.com/?size=100&id=2EuI26KqYJ6b&format=png&color=000000";
 
 type Image = {
   id: string;
@@ -68,6 +72,9 @@ export default function GalleryManagement() {
     } catch {}
   }, []);
   const [large, setLarge] = useState<number | null>(null);
+  const [tagging, setTagging] = useState(false);
+  const edited = useRef(false);
+  const open = (index: number, withTags = false) => { setTagging(withTags); setLarge(index); };
   // Addresses of photographs seen so far, so a review can show a selection spanning pages.
   const [seen, setSeen] = useState(new Map<string, string>());
   useEffect(() => {
@@ -139,7 +146,7 @@ export default function GalleryManagement() {
   const names = new Map(categories.map((c) => [c.id, c.name]));
 
   const badges = (image: Image) =>
-    [image.published === false && "Draft", image.isFeatured && "Featured", image.isPinned && "Pinned"].filter(Boolean).join(" · ");
+    [image.published === false && "Draft", image.isFeatured && "Featured"].filter(Boolean).join(" · ");
 
   return (
     <>
@@ -155,7 +162,7 @@ export default function GalleryManagement() {
         <>
       <div className={`${card} mb-4 grid grid-cols-2 gap-3 md:grid-cols-6`}>
         <input className={`${input} col-span-2`} placeholder="Search title, tag or reference" aria-label="Search images" value={filters.q} onChange={(e) => change({ q: e.target.value })} />
-        <Select className={input} aria-label="Category" value={filters.category} onChange={(e) => change({ category: e.target.value })}>
+        <Select className={input} aria-label="Category" value={filters.category} onChange={(e) => change({ category: e.target.value, tag: filters.tag === "none" ? "none" : "" })}>
           <option value="">All categories</option>
           <option value="none">Uncategorised</option>
           {categoryOptions(categories).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
@@ -163,7 +170,7 @@ export default function GalleryManagement() {
         <Select className={input} aria-label="Tag" value={filters.tag} onChange={(e) => change({ tag: e.target.value })}>
           <option value="">All tags</option>
           <option value="none">Untagged</option>
-          {tags.map((t) => <option key={t.id} value={t.slug}>{t.name}</option>)}
+          {tagsFor(tags, categories, filters.category && filters.category !== "none" ? [filters.category] : [], [filters.tag]).map((t) => <option key={t.id} value={t.slug}>{t.name}</option>)}
         </Select>
         <Select className={input} aria-label="Missing assistant information" value={filters.missing ?? ""} onChange={(e) => change({ missing: e.target.value })}>
           <option value="">Any completeness</option>
@@ -273,8 +280,9 @@ export default function GalleryManagement() {
             <button type="button" aria-pressed={selected.has(image.id)} onClick={() => toggle(image.id)} aria-label={`Select ${refCode(image.id)}`} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 transition ${selected.has(image.id) ? "border-purple-700 bg-purple-700 text-white" : "border-[#d9c3ea] bg-white text-transparent hover:text-[#d9c3ea]"}`}>
               <Tick size={16} aria-hidden="true" />
             </button>
-            <button type="button" className="shrink-0" onClick={() => (deleted ? toggle(image.id) : router.push(`/admin/gallery/${image.id}`))}>
+            <button type="button" className="relative shrink-0" onClick={() => (deleted ? toggle(image.id) : router.push(`/admin/gallery/${image.id}`))}>
               <img src={thumb(image.image_url, 200)} alt={image.alt || image.title || refCode(image.id)} loading="lazy" className="h-14 w-14 rounded-xl object-cover sm:h-16 sm:w-16" />
+              {image.isPinned && <span role="img" aria-label="Pinned" title="Pinned" className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-white shadow"><img src={PIN_ICON} alt="" className="h-3 w-3" /></span>}
             </button>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-bold text-[#2b0a3d]">{image.title || refCode(image.id)}</p>
@@ -291,7 +299,8 @@ export default function GalleryManagement() {
                   <button type="button" className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#f3e8fb] text-[#4a1063] hover:bg-[#e6d0f5]" aria-label="Move later" title="Move later" onClick={() => move(index, index + 1)}><ArrowDown size={15} aria-hidden="true" /></button>
                 </span>
               )}
-              <button type="button" className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#f3e8fb] text-[#4a1063] transition hover:bg-[#e6d0f5]" aria-label={`Enlarge ${refCode(image.id)}`} title="Enlarge" onClick={() => setLarge(index)}><Maximize2 size={15} aria-hidden="true" /></button>
+              <button type="button" className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#f3e8fb] text-[#4a1063] transition hover:bg-[#e6d0f5]" aria-label={`Enlarge ${refCode(image.id)}`} title="Enlarge" onClick={() => open(index)}><Maximize2 size={15} aria-hidden="true" /></button>
+              {!deleted && <button type="button" className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#f3e8fb] text-[#4a1063] transition hover:bg-[#e6d0f5]" aria-label={`Tags for ${refCode(image.id)}`} title="Tags" onClick={() => open(index, true)}><TagIcon size={15} aria-hidden="true" /></button>}
               {!deleted && <Link className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#f3e8fb] text-[#4a1063] transition hover:bg-[#e6d0f5]" aria-label={`Edit ${refCode(image.id)}`} title="Edit" href={`/admin/gallery/${image.id}`}><Pencil size={15} aria-hidden="true" /></Link>}
             </div>
           </div>
@@ -310,12 +319,16 @@ export default function GalleryManagement() {
             <button type="button" className={view !== "list" ? "block w-full" : "shrink-0"} onClick={() => (deleted ? toggle(image.id) : router.push(`/admin/gallery/${image.id}`))}>
               <img src={thumb(image.image_url, view === "large" ? 900 : 400)} alt={image.alt || image.title || refCode(image.id)} loading="lazy" className={view !== "list" ? "aspect-[3/4] w-full object-cover" : "h-16 w-16 rounded-lg object-cover"} />
             </button>
+            {image.isPinned && <span role="img" aria-label="Pinned" title="Pinned" className="pointer-events-none absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-md"><img src={PIN_ICON} alt="" className="h-5 w-5" /></span>}
             <div className="min-w-0 flex-1 p-3 text-xs">
               <p className="truncate font-semibold">{image.title || refCode(image.id)}</p>
               <p className="truncate text-gray-500">{(image.categories ?? []).map((c) => names.get(c)).filter(Boolean).join(", ") || "Uncategorised"}</p>
               <p className="truncate text-gray-500">{(image.tags ?? []).map((t) => tags.find((x) => x.slug === t)?.name ?? t).join(", ") || "Untagged"}</p>
               <p className="truncate text-purple-700">{badges(image)}</p>
-              <button type="button" className="min-h-8 font-semibold text-purple-800 underline" onClick={() => setLarge(index)}>Enlarge</button>
+              <div className="flex flex-wrap gap-x-4">
+                <button type="button" className="min-h-11 font-semibold text-purple-800 underline sm:min-h-8" onClick={() => open(index)}>Enlarge</button>
+                {!deleted && <button type="button" className="inline-flex min-h-11 items-center gap-1 font-semibold text-purple-800 underline sm:min-h-8" onClick={() => open(index, true)}><TagIcon size={13} aria-hidden="true" />Tags</button>}
+              </div>
             </div>
             {reorderable && (
               <div className={`flex gap-1 ${view !== "list" ? "px-2 pb-2" : ""}`}>
@@ -336,17 +349,27 @@ export default function GalleryManagement() {
       )}
 
       {large !== null && images[large] && (
-        <Modal title={images[large].title || refCode(images[large].id)} onClose={() => setLarge(null)}>
-          <img src={thumb(images[large].image_url, 1200)} alt={images[large].alt || refCode(images[large].id)} className="mx-auto max-h-[60dvh] rounded-xl object-contain" />
-          <p className="mt-2 text-xs text-gray-600">
-            {[...(images[large].categories ?? []).map((c) => names.get(c)), ...(images[large].tags ?? [])].filter(Boolean).join(", ") || "No categories or tags"}
-          </p>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <button type="button" className={button} disabled={large <= 0} onClick={() => setLarge(large - 1)}>Previous</button>
-            <button type="button" className={button} aria-pressed={selected.has(images[large].id)} onClick={() => toggle(images[large].id)}>{selected.has(images[large].id) ? "Selected ✓" : "Select"}</button>
-            <button type="button" className={button} disabled={large >= images.length - 1} onClick={() => setLarge(large + 1)}>Next</button>
-          </div>
-        </Modal>
+        <PhotoViewer
+          images={images}
+          index={large}
+          onIndex={setLarge}
+          onClose={() => {
+            setLarge(null);
+            // Reload only now, so a filtered list does not change under the open photograph.
+            if (edited.current) reload();
+            edited.current = false;
+          }}
+          selected={selected.has(images[large].id)}
+          onSelect={() => toggle(images[large].id)}
+          categories={categories}
+          tags={tags}
+          tagging={tagging && !deleted}
+          onChanged={(id, patch) => {
+            edited.current = true;
+            setData((current) => current && { ...current, images: current.images.map((i) => (i.id === id ? { ...i, ...patch } : i)) });
+          }}
+          onTagCreated={tagList.reload}
+        />
       )}
         </>
       )}

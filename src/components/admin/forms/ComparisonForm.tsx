@@ -5,7 +5,7 @@ import Wizard from "@/src/components/admin/Wizard";
 import Picker, { type PickedImage } from "@/src/components/admin/Picker";
 import BeforeAfter from "@/src/components/Gallery/BeforeAfter";
 import { api, attempt, button, Check, Field, input, State, useApi } from "@/src/components/admin/ui";
-import { Chips, FileButton, names, tagOptions, uploadPhoto, yesNo, type Tag } from "@/src/components/admin/parts";
+import { Chips, FileButton, names, tagOptions, tagsFor, uploadPhoto, yesNo, type Category, type Tag } from "@/src/components/admin/parts";
 import { thumb } from "@/src/lib/shared";
 
 type Item = {
@@ -22,7 +22,7 @@ type Item = {
 };
 
 function Form({ item }: { item: Partial<Item> }) {
-  const categories = useApi<{ id: string; name: string }[]>("categories").data ?? [];
+  const categories = useApi<Category[]>("categories").data ?? [];
   const tags = useApi<Tag[]>("tags").data ?? [];
   const [start] = useState(() => ({
     title: item.title ?? "",
@@ -95,7 +95,7 @@ function Form({ item }: { item: Partial<Item> }) {
             <>
               <Field label="Title (optional)"><input className={input} maxLength={100} value={form.title} onChange={(e) => set({ title: e.target.value })} /></Field>
               <Chips label="Categories" options={options} value={form.categories} onChange={(v) => set({ categories: v })} />
-              <Chips label="Tags" options={tagOptions(tags)} value={form.tags} onChange={(v) => set({ tags: v })} />
+              <Chips label="Tags" options={tagOptions(tagsFor(tags, categories, form.categories, form.tags))} value={form.tags} onChange={(v) => set({ tags: v })} />
             </>
           ),
         },

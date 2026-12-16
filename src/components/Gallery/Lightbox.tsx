@@ -24,6 +24,9 @@ export default function Lightbox({
   onClose,
   protect,
   actions,
+  total,
+  hasMore = false,
+  onMore,
 }: {
   images: GalleryImage[];
   index: number;
@@ -31,12 +34,23 @@ export default function Lightbox({
   onClose: () => void;
   protect?: boolean;
   actions: (image: GalleryImage) => ReactNode;
+  /** For paged galleries: the full count, and how to fetch the next page from inside the preview. */
+  total?: number;
+  hasMore?: boolean;
+  onMore?: () => void;
 }) {
   const image = images[index];
   const closeRef = useRef(onClose);
+  const moreRef = useRef(onMore);
   useEffect(() => {
     closeRef.current = onClose;
+    moreRef.current = onMore;
   });
+
+  // Fetch the next page a few photographs before the loaded ones run out.
+  useEffect(() => {
+    if (hasMore && index >= images.length - 4) moreRef.current?.();
+  }, [hasMore, index, images.length]);
 
   const direction = useRef<1 | -1>(1);
   const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
@@ -50,10 +64,12 @@ export default function Lightbox({
   const step = useCallback(
     (by: number) => {
       direction.current = by > 0 ? 1 : -1;
+      // At the end of what is loaded, wait for the next page instead of jumping back to the start.
+      if (by > 0 && hasMore && index + by >= images.length) return void moreRef.current?.();
       setView({ scale: 1, x: 0, y: 0 });
       onIndex((index + by + images.length) % images.length);
     },
-    [index, images.length, onIndex],
+    [index, images.length, onIndex, hasMore],
   );
 
   // The browser Back button closes the preview instead of leaving the page.
@@ -112,10 +128,14 @@ export default function Lightbox({
     };
   }, [src, attempt]);
 
+  // Keyed on the id, so a newly arrived page does not count the same view again.
+  useEffect(() => {
+    if (image?.id) track("image_view", image.id);
+  }, [image?.id]);
+
   /* Adjacent photographs, in the direction of travel first. The current one always goes first. */
   useEffect(() => {
     if (!image) return;
-    track("image_view", image.id);
     const at = (by: number) => images[(index + by + images.length) % images.length];
     const dir = direction.current;
     const fast = !constrained();
@@ -305,9 +325,10 @@ export default function Lightbox({
             </div>
           </div>
           <p className="mt-2 text-center text-xs text-white/80" aria-live="polite">
-            {images.length > 1 && <span>{index + 1} / {images.length} · </span>}
+            {images.length > 1 && <span>{index + 1} / {Math.max(total ?? 0, images.length)} · </span>}
             {image.title ? `${image.title} · ` : ""}
             {refCode(image.id)}
+            {hasMore && index === images.length - 1 ? " · Loading more…" : ""}
           </p>
           {strip.length > 1 && (
             <div className="mt-2 hidden gap-1.5 md:flex" aria-label="Nearby photographs">

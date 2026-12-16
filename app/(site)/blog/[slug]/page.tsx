@@ -86,7 +86,7 @@ export default async function ArticlePage({ params }: Props) {
       <ViewTracker id={post.id} />
       <ReadingProgress />
 
-      <header className="relative isolate flex min-h-[420px] items-end overflow-hidden bg-gradient-to-br from-[#2a0b3a] via-[#4a1463] to-[#7a1659] text-white sm:min-h-[480px]">
+      <header className="banner-font relative isolate flex min-h-[420px] items-end overflow-hidden bg-gradient-to-br from-[#2a0b3a] via-[#4a1463] to-[#7a1659] text-white sm:min-h-[480px]">
         {post.cover && (
           <img
             src={cover(1600)}
@@ -178,7 +178,7 @@ export default async function ArticlePage({ params }: Props) {
       {related.length > 0 && (
         <section className="mx-auto mt-14 max-w-4xl px-3 sm:px-6" aria-labelledby="related">
           <div className="flex items-center gap-4">
-            <h2 id="related" className="font-serif text-2xl font-extrabold text-[#2b0a3d] sm:text-3xl">More to read</h2>
+            <h2 id="related" className="text-2xl font-extrabold text-[#2b0a3d] sm:text-3xl">More to read</h2>
             <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-[#d9b8ec] to-transparent" />
           </div>
           <div className="mt-6 grid gap-5 sm:grid-cols-2">

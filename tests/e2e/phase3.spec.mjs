@@ -43,28 +43,6 @@ test("lookbook works without signing in", async ({ page, context }) => {
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 });
 
-test("assistant guides to filtered looks and keeps the conversation", async ({ page }) => {
-  const errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
-  await page.getByRole("button", { name: "How can I help you?" }).click();
-  const chat = page.getByRole("dialog", { name: "Beauty assistant" });
-  await chat.getByRole("button", { name: "Find my look" }).click();
-  await chat.getByRole("button", { name: "Makeup", exact: true }).click();
-  await expect(chat.getByTestId("assistant-results").getByRole("img")).toHaveCount(4);
-  await chat.getByRole("button", { name: "Minimise assistant" }).click();
-  await page.getByRole("button", { name: "How can I help you?" }).click();
-  await expect(chat.getByTestId("assistant-results")).toBeVisible();
-  await page.screenshot({ path: `test-results/shots/assistant-${test.info().project.name}.png` });
-  await chat.getByRole("button", { name: /^View \d+ Looks?$/ }).click();
-  await expect(page).toHaveURL(/\/gallery\?category=makeup$/);
-  await expect(page.getByRole("button", { name: "Makeup", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("12 images", { exact: true })).toBeVisible();
-  await page.reload();
-  await expect(page.getByText("12 images", { exact: true })).toBeVisible();
-  expect(errors).toEqual([]);
-});
-
 test("admin publishes an album and a comparison; calendar uses the saved rules", async ({ page, context, browser, isMobile }) => {
   await asAdmin(context);
   const suffix = isMobile ? "phone" : "desk";
@@ -96,15 +74,6 @@ test("admin publishes an album and a comparison; calendar uses the saved rules",
   expect(Number(await slider.inputValue())).toBeLessThan(35);
   expect(await overflow(guest)).toBeLessThanOrEqual(0);
 
-  await guest.getByRole("button", { name: "How can I help you?" }).click();
-  const chat = guest.getByRole("dialog", { name: "Beauty assistant" });
-  await chat.getByRole("button", { name: "Check availability" }).click();
-  await chat.getByRole("button", { name: "Next month" }).click();
-  await chat.getByRole("button", { name: /, available$/ }).first().click();
-  await expect(chat.getByText(/is currently available/)).toBeVisible();
-  await chat.getByRole("button", { name: "Request appointment" }).click();
-  await expect(guest.getByPlaceholder("Service Name")).toBeVisible();
-  await guest.screenshot({ path: `test-results/shots/booking-${test.info().project.name}.png` });
   await guest.context().close();
 
   for (const [path, tab] of [["gallery", "Albums"], ["gallery", "Before & After"], ["enquiries", "Availability"], ["settings", "Beauty Assistant"], ["collections", "Shared by customers"]]) {
@@ -114,5 +83,26 @@ test("admin publishes an album and a comparison; calendar uses the saved rules",
     expect(await overflow(page), tab).toBeLessThanOrEqual(0);
     await page.screenshot({ path: `test-results/shots/${test.info().project.name}-${tab}.png` });
   }
+  // Assistant wording can be edited beside a preview of the real chat.
+  await page.goto("/admin/settings");
+  await page.getByRole("tab", { name: "Beauty Assistant" }).click();
+  const chat = page.getByRole("dialog", { name: "Beauty assistant" });
+  await expect(page.getByRole("heading", { name: "Services in the chat" })).toBeVisible();
+  await page.screenshot({ path: `test-results/shots/${test.info().project.name}-assistant-services.png`, fullPage: true });
+  await page.getByRole("tab", { name: "Menu", exact: true }).click();
+  await page.getByLabel("Starts a makeup booking").fill("Makeup Please");
+  if (isMobile) await page.getByRole("tab", { name: "Preview", exact: true }).click();
+  await chat.getByRole("button", { name: "Makeup Please" }).click();
+  await chat.getByRole("button", { name: "Wedding" }).click();
+  await expect(chat.getByText("Are you the bride, bridesmaid or a guest?")).toBeVisible();
+  await chat.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `test-results/shots/${test.info().project.name}-assistant-settings.png` });
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.getByText("Assistant published")).toBeVisible();
+  await page.goto("/admin/analytics");
+  await page.getByRole("button", { name: /Beauty assistant/ }).or(page.getByRole("tab", { name: /Beauty assistant/ })).first().click();
+  await expect(page.getByRole("heading", { name: "Beauty assistant: from chat to booking" })).toBeVisible();
+  await page.screenshot({ path: `test-results/shots/${test.info().project.name}-analytics.png`, fullPage: true });
+  await post("settings/assistant", { assistant: { menu: [{ key: "explore", label: "Explore Services", show: true }, { key: "makeup", label: "Book Makeup", show: true }, { key: "hairstyle", label: "Book Hairstyle", show: true }, { key: "gallery", label: "Explore Gallery", show: true }, { key: "find", label: "Find My Look", show: true }] } }, "patch");
   await post("settings/availability", { availability: { enabled: false } }, "patch");
 });

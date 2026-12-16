@@ -30,7 +30,7 @@ const recipient = (inbox: string) => (appEnv() === "production" ? inbox : proces
 const lookList = (looks: unknown) =>
   Array.isArray(looks) ? looks.slice(0, 50).map((id) => refCode(String(id))).join(", ") : "";
 
-async function send(subject: string, title: string, rows: [string, string][]) {
+export async function send(subject: string, title: string, rows: [string, string][], key?: string) {
   const inbox = (await getSettings()).business.email;
   const to = recipient(inbox);
   if (!to) {
@@ -38,7 +38,7 @@ async function send(subject: string, title: string, rows: [string, string][]) {
     return { id: "suppressed" };
   }
   // An identical submission in the same 10-minute window is delivered once by Resend.
-  const idempotencyKey = createHash("sha256")
+  const idempotencyKey = key ?? createHash("sha256")
     .update(JSON.stringify([to, subject, rows, Math.floor(Date.now() / 600_000)]))
     .digest("hex");
   const resend = new Resend(requireEnv("RESEND_API_KEY"));

@@ -31,7 +31,7 @@ export function FeaturedPost({ post }: { post: PublicPost }) {
       </Link>
       <div className="flex flex-col justify-center gap-3 p-6 sm:p-9">
         {post.category && <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#a23ec0]">{post.category}</p>}
-        <h2 className="font-serif text-2xl font-extrabold leading-tight text-[#2b0a3d] sm:text-[32px]">
+        <h2 className="text-2xl font-extrabold leading-tight text-[#2b0a3d] sm:text-[32px]">
           <Link href={`/blog/${post.slug}`} className="hover:text-[#7b1fa2]">{post.title}</Link>
         </h2>
         <p className="line-clamp-4 text-[15px] leading-7 text-[#5f5866]">{post.excerpt}</p>
@@ -66,7 +66,7 @@ export default function PostCard({ post, priority }: { post: PublicPost; priorit
           <span aria-hidden="true">•</span>
           <time dateTime={post.publishedAt.toISOString()}>{day(post.publishedAt)}</time>
         </div>
-        <h3 className="line-clamp-2 font-serif text-lg font-extrabold leading-tight sm:text-xl">
+        <h3 className="line-clamp-2 text-lg font-extrabold leading-tight sm:text-xl">
           <Link href={`/blog/${post.slug}`} className="after:absolute after:inset-0 after:content-['']">{post.title}</Link>
         </h3>
         <p className="line-clamp-2 text-[13px] leading-5 text-white/80">{post.excerpt}</p>

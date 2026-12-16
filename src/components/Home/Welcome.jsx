@@ -10,16 +10,18 @@ const Welcome = () => {
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-[300px] w-[420px] -translate-x-1/2 rounded-full bg-[#f4d5f5]/35 blur-3xl" />
 
       <div className="relative mx-auto max-w-3xl text-center">
+        <h1>
         <span className="inline-flex rounded-full border border-[#eed8f4] bg-white px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8a1ca1] shadow-[0_6px_18px_rgba(123,31,162,0.08)] sm:text-xs">
-          Welcome to Lovely Looks
+          Beauty Salon &amp; Makeup Artist in Sholinghur
         </span>
 
-        <h2 className="mt-6 text-[2rem] font-extrabold leading-[1.2] text-[#1e1423] sm:text-[2.6rem] lg:text-[3.2rem]">
+        <span className="block mt-6 text-[2rem] font-extrabold leading-[1.2] text-[#1e1423] sm:text-[2.6rem] lg:text-[3.2rem]">
           Where Beauty{" "}
           <span className="bg-[linear-gradient(90deg,#7b1fa2,#d81b60)] bg-clip-text text-transparent">
             Meets Indulgence
           </span>
-        </h2>
+        </span>
+        </h1>
 
         <div aria-hidden="true" className="mx-auto mt-6 flex items-center justify-center gap-2">
           <span className="h-px w-12 bg-[linear-gradient(90deg,transparent,#d9a0ec)]" />

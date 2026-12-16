@@ -10,7 +10,7 @@ import { readBlogSettings, sitemapPosts } from "@/src/server/services/blog.servi
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const { policies, seo } = await getSettings();
+  const { policies, seo, content } = await getSettings();
   const pages = [
     ["", seo.home],
     ["/service", seo.service],
@@ -24,15 +24,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .map(([slug]) => ({ url: `${SITE_URL}/${slug}` })),
   ];
   try {
+    const gallery = entries.find((e) => e.url === `${SITE_URL}/gallery`);
+    if (gallery) gallery.images = (await Image.find(VISIBLE).select("image_url").sort({ createdAt: -1 }).limit(1000).lean()).map((i) => thumb(i.image_url, 1280));
+    const home = entries.find((e) => e.url === SITE_URL);
+    if (home) home.images = [thumb(content.heroImage, 1280)];
     for (const category of await publicCategories(false)) {
       if (category.seo.noindex) continue;
       const images = await Image.find({ $and: [VISIBLE, await categoryFilter([category.id])] })
         .select("image_url")
-        .limit(100)
+        .limit(1000)
         .lean();
       entries.push({
         url: `${SITE_URL}/gallery/${category.slug}`,
-        images: images.map((i) => thumb(i.image_url, 1200).replaceAll("&", "&amp;")),
+        images: images.map((i) => thumb(i.image_url, 1280).replaceAll("&", "&amp;")),
       });
     }
     // An album with a single photograph is too thin to index.

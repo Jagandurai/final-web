@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
-import { BookImage, Check, Download, Heart, MessageCircleQuestion, ChevronDown, Search, SlidersHorizontal, Star, Tag as TagIcon, X } from "lucide-react";
+import { BookImage, Check, Heart, ChevronDown, Search, SlidersHorizontal, Star, Tag as TagIcon, X } from "lucide-react";
 import Link from "next/link";
 import { RiGalleryView2 } from "react-icons/ri";
 import styles from "./BodyImage.module.scss";
 import Lightbox from "./Lightbox";
+import PreviewActions from "./PreviewActions";
 import SelectionBar from "./SelectionBar";
 import ShareActions from "@/src/components/Share/ShareActions";
 import { createShareLink } from "@/src/components/Enquiry/share";
@@ -24,7 +25,7 @@ import { useAuth } from "@/src/context/AuthContext";
 import { useSettings } from "@/src/context/SettingsContext";
 import { GALLERY_APPLY, GALLERY_PENDING, GALLERY_STATE, type ApplyDetail } from "@/src/lib/galleryBridge";
 import {
-  cld, refCode, track,
+  refCode, track,
   type GalleryImage, type PublicCategory, type PublicTag,
 } from "@/src/lib/shared";
 import { CARD_SIZES, CARD_WIDTHS, imgSrcSet, imgUrl } from "@/src/lib/images";
@@ -38,7 +39,7 @@ const OPEN_LIKED_EVENT = "gallery:open-liked";
 const RESET_FILTER_EVENT = "gallery:reset-filter";
 const FILTER_CHANGED_EVENT = "gallery:filter-changed";
 
-const chip = "!min-w-0 !px-4 !py-2 !text-sm";
+const chip = "!min-w-0 !px-4 !py-2 !text-sm max-[520px]:!px-1 max-[520px]:!text-xs";
 
 function shuffleUnpinned(images: GalleryImage[]) {
   const rest = images.filter((i) => !i.isPinned);
@@ -65,6 +66,7 @@ export default function BodyImage({
   category,
   albums = [],
   transformations = [],
+  initial,
 }: {
   categories: PublicCategory[];
   tags: PublicTag[];
@@ -72,6 +74,8 @@ export default function BodyImage({
   category?: PublicCategory;
   albums?: AlbumCard[];
   transformations?: PublicTransformation[];
+  /** The unfiltered first page, rendered by the server. */
+  initial?: { data: GalleryImage[]; total: number; hasMore: boolean };
 }) {
   // The context lives in a .jsx file, so its shape is declared here.
   const { isLoggedIn } = useAuth() as unknown as { isLoggedIn: boolean };
@@ -87,12 +91,16 @@ export default function BodyImage({
   const [sort, setSort] = useState("latest");
   const [liked, setLiked] = useState(false);
   const [showTags, setShowTags] = useState(false);
+  // Phones only: the less used controls stay folded until asked for.
+  const [showFilters, setShowFilters] = useState(false);
 
-  const [images, setImages] = useState<GalleryImage[]>([]);
-  const [total, setTotal] = useState(0);
+  const [images, setImages] = useState<GalleryImage[]>(initial?.data ?? []);
+  const [total, setTotal] = useState(initial?.total ?? 0);
   const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [hasMore, setHasMore] = useState(initial?.hasMore ?? false);
+  const [loading, setLoading] = useState(!initial);
+  // The address of what the server already rendered; cleared once anything else is asked for.
+  const initialKey = useRef(initial ? new URLSearchParams({ sort: "latest", ...(category && { category: category.slug }) }).toString() : null);
   const [columns, setColumns] = useState(4);
 
   const [enquiry, setEnquiry] = useState<EnquiryRequest | null>(null);
@@ -235,8 +243,11 @@ export default function BodyImage({
     if (!ready) return;
     setPreview(null);
     setLinked(null);
+    const key = query().toString();
+    if (initialKey.current === key) return setLoadedKey(key);
+    initialKey.current = null;
     load(1);
-  }, [load, ready]);
+  }, [load, ready, query]);
 
   const currentKey = query().toString();
   useEffect(() => {
@@ -341,13 +352,6 @@ export default function BodyImage({
     ref: c.id,
   });
 
-  const photoTarget = (image: GalleryImage): ShareTarget => {
-    const slug = /\/([A-Za-z0-9_-]+)(?:\.[A-Za-z0-9]+)?$/.exec(image.image_url)?.[1];
-    const stable = slug && /\/gallery\/[^/]+$/.test(image.image_url);
-    const base = { kind: "photo" as const, title: image.title ?? "", images: [image.image_url], ref: image.id };
-    return stable ? { ...base, url: publicUrl(`/look/${slug}`) } : { ...base, resolveUrl: () => createShareLink([image.id]) };
-  };
-
   /** The filtered view as one link: a category page when that describes it exactly. */
   const onlyCategory = picked.length === 1 && !pickedTags.length && !q && !liked ? categories.find((c) => c.slug === picked[0]) : undefined;
   const resultsTarget = (): ShareTarget =>
@@ -416,7 +420,7 @@ export default function BodyImage({
         </>
       )}
       <div className={showcase.filterCard}>
-        <div className={showcase.controls}>
+        <div className={`${showcase.controls} ${showFilters ? showcase.open : ""}`}>
           <label className={showcase.search}>
             <Search size={18} aria-hidden="true" />
             <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search bridal, makeup, hair, nails…" aria-label="Search looks" />
@@ -426,6 +430,11 @@ export default function BodyImage({
               </button>
             )}
           </label>
+          <button type="button" aria-expanded={showFilters} onClick={() => { setShowFilters(!showFilters); if (showFilters) setShowTags(false); }} className={`${showcase.ctrl} ${showcase.filterToggle} ${showFilters || pickedTags.length ? showcase.ctrlOn : ""}`}>
+            <SlidersHorizontal size={16} /> Filters
+            {pickedTags.length > 0 && <em>{pickedTags.length}</em>}
+            <ChevronDown size={15} className={showFilters ? showcase.flip : ""} />
+          </button>
           {tags.length > 0 && (
             <button type="button" aria-expanded={showTags} onClick={() => setShowTags(!showTags)} className={`${showcase.ctrl} ${showTags || pickedTags.length ? showcase.ctrlOn : ""}`}>
               <TagIcon size={16} /> Tags
@@ -436,8 +445,8 @@ export default function BodyImage({
           <div className={`${styles.sortWrapper} ${showcase.sort}`}>
             <SlidersHorizontal size={14} className={styles.sortIcon} />
             <select value={sort} onChange={(e) => setSort(e.target.value)} className={styles.sortSelect} aria-label="Sort images">
-              <option value="latest">Latest first</option>
-              <option value="oldest">Oldest first</option>
+              <option value="latest">Latest</option>
+              <option value="oldest">Oldest</option>
             </select>
           </div>
           <Link href="/favourites" className={`${showcase.lookbook} ${favorites?.length ? showcase.lookbookOn : ""}`} aria-label={`Favourites, ${favorites?.length ?? 0} saved`}>
@@ -452,7 +461,7 @@ export default function BodyImage({
           </Link>
         </div>
 
-        <div className={showcase.chipRow}>
+        <div className={`${showcase.chipRow} ${showcase.mainChips}`}>
           {!category && (
             <button type="button" className={`${chip} ${!filtered ? styles.active : ""}`} onClick={clear}>
               <RiGalleryView2 size={16} /> All Looks
@@ -542,7 +551,7 @@ export default function BodyImage({
         </div>
       </div>
 
-      <div className={styles.gallery} style={{ "--column-count": columns } as React.CSSProperties}>
+      <div className={styles.gallery} >
         {images.map((image, index) => {
           const isFavorite = favorites?.includes(image.id) ?? false;
           const isSelected = selected.has(image.id);
@@ -564,7 +573,7 @@ export default function BodyImage({
                 src={imgUrl(image.image_url, 640)}
                 srcSet={imgSrcSet(image.image_url, CARD_WIDTHS)}
                 sizes={CARD_SIZES}
-                alt={image.alt || image.title || `${category?.name ?? "Makeup and hairstyle"} look ${refCode(image.id)}`}
+                alt={image.alt || image.title || `${category?.name ?? "Makeup and hairstyle"} look ${refCode(image.id)} by Lovely Looks, Sholinghur`}
                 // Only the first row (first page) is eager; everything else lazy-loads.
                 loading={index < 4 && page === 1 ? "eager" : "lazy"}
                 fetchPriority={index < 2 && page === 1 ? "high" : undefined}
@@ -623,27 +632,11 @@ export default function BodyImage({
           index={preview}
           onIndex={setPreview}
           onClose={() => setPreview(null)}
+          total={total}
+          hasMore={hasMore}
+          onMore={() => !loading && load(page + 1)}
           protect={!settings.gallery.allowDownload}
-          actions={(image) => (
-            <>
-              <button type="button" className={`${styles.iconButton} ${favorites?.includes(image.id) ? styles.likeActive : styles.likeIcon}`} onClick={() => toggleFavorite(image)} aria-label={favorites?.includes(image.id) ? "Remove from Favourites" : "Add to Favourites"} title={favorites?.includes(image.id) ? "Remove from Favourites" : "Add to Favourites"}>
-                <Heart size={22} fill={favorites?.includes(image.id) ? "currentColor" : "none"} />
-              </button>
-              <LookbookButton imageId={image.id} variant="lightbox" previews={[image.image_url]} />
-              <ShareActions variant="lightbox" target={photoTarget(image)} />
-              <button type="button" className={styles.iconButton} onClick={() => toggleSelect(image)} aria-pressed={selected.has(image.id)} aria-label="Select this look" style={selected.has(image.id) ? { background: "#7b1fa2", color: "#fff" } : { color: "#4a1063" }}>
-                <Check size={22} strokeWidth={3} />
-              </button>
-              <button type="button" className={styles.iconButton} onClick={() => askAbout([image.id], settings.messages.photo, [image.image_url])} aria-label="Enquire with the salon on WhatsApp" title="Enquire with the salon" style={{ color: "#a8690a" }}>
-                <MessageCircleQuestion size={22} strokeWidth={2.4} />
-              </button>
-              {settings.gallery.allowDownload && (
-                <a className={styles.iconButton} href={cld(image.image_url, "fl_attachment")} aria-label="Download" style={{ color: "#4a1063" }}>
-                  <Download size={22} strokeWidth={2.4} />
-                </a>
-              )}
-            </>
-          )}
+          actions={(image) => <PreviewActions image={image} selected={selected.has(image.id)} onSelect={() => toggleSelect(image)} category={category?.name ?? categories.find((c) => picked.includes(c.slug))?.name} />}
         />
       )}
       {enquiry && <EnquirySheet request={enquiry} onClose={() => setEnquiry(null)} />}

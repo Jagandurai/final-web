@@ -21,9 +21,12 @@ type Analytics = {
   viewedImages: Pictured[];
   shortlistedImages: Pictured[];
   likedImages: Pictured[];
-  assistantOptions: Named[];
-  assistantKeywords: Named[];
-  assistantWishes: Named[];
+  assistantServices: Named[];
+  assistantOccasions: Named[];
+  assistantLooks: Named[];
+  assistantTaps: Named[];
+  assistantAsked: Named[];
+  assistantUnlisted: Named[];
 };
 
 // Related numbers sit together, so the page is read one topic at a time.
@@ -31,47 +34,65 @@ const groups = [
   ["Gallery", [["gallery_view", "Gallery page views", Eye], ["category_view", "Category views", FolderOpen], ["image_view", "Image views", Images], ["album_view", "Album views", BookImage], ["favorite", "Favourites", Heart]]],
   ["Sharing", [["category_share", "Category shares", Share2], ["collection_share", "Collection shares", Link2], ["collection_view", "Collection visits", Eye]]],
   ["Enquiries", [["whatsapp_click", "WhatsApp enquiry clicks", MessageCircle], ["appointment", "Appointment requests", CalendarCheck], ["enquiries", "Enquiry records", MessageSquare]]],
-  ["Beauty assistant", [["assistant_session", "Sessions", Bot], ["assistant_complete", "Recommendations", Sparkles], ["assistant_view", "View Looks clicks", Eye], ["assistant_share", "Shares and copied links", Link2], ["assistant_whatsapp", "WhatsApp clicks", MessageCircle], ["assistant_no_match", "No exact match", Images]]],
+  ["Beauty assistant", [["assistant_session", "Sessions", Bot], ["assistant_booked", "Appointments confirmed", CalendarCheck], ["assistant_request", "Requests to review", MessageSquare], ["assistant_recommend", "Looks recommended", Sparkles], ["assistant_view", "Gallery opened from chat", Eye]]],
 ] as const;
 
-/** Who used the Beauty assistant, how (suggested options or typed text), and what they asked for. */
+/** The path from opening the chat to booking, in the order a customer takes it. */
+const assistantSteps = (totals: Record<string, number>): [string, number][] => [
+  ["Opened the assistant", totals.assistant_session ?? 0],
+  ["Reached choosing a date", totals.assistant_date ?? 0],
+  ["Sent a booking or request", (totals.assistant_booked ?? 0) + (totals.assistant_request ?? 0)],
+];
+const assistantLists = (data: Analytics): [title: string, rows: Named[], empty: string][] => [
+  ["Most booked services", data.assistantServices, "No bookings from the chat between these dates."],
+  ["Bookings by occasion", data.assistantOccasions, "No bookings with an occasion yet."],
+  ["Looks opened in the gallery", data.assistantLooks, "Nobody opened the gallery from the chat."],
+  ["Most tapped buttons", data.assistantTaps, "No buttons tapped between these dates."],
+  ["Asked for by typing", data.assistantAsked, "No typed requests between these dates."],
+  ["Asked for, not offered yet", data.assistantUnlisted, "Nothing requested that is missing."],
+];
+
 function AssistantUsage({ data }: { data: Analytics }) {
-  const sessions = data.totals.assistant_session ?? 0;
-  const suggestions = data.totals.assistant_suggestion ?? 0;
-  const typed = data.totals.assistant_typed ?? 0;
-  const all = suggestions + typed;
-  const share = (n: number) => (all ? Math.round((n / all) * 100) : 0);
-  const mostly = !all ? "No use yet" : typed > suggestions ? "Typed text" : suggestions > typed ? "Suggested options" : "Equal";
+  const steps = assistantSteps(data.totals);
+  const opened = steps[0][1];
+  const summary: [string, number][] = [
+    ["Appointments confirmed", data.totals.assistant_booked ?? 0],
+    ["Requests waiting for you", data.totals.assistant_request ?? 0],
+    ["Buttons tapped", data.assistantTaps.length ? data.assistantTaps.reduce((n, r) => n + r.count, 0) : 0],
+    ["Messages typed", data.totals.assistant_message ?? 0],
+  ];
   return (
     <section className="space-y-4">
       <div className={card}>
-        <h2 className="mb-1 text-sm font-bold">Beauty assistant: how visitors use it</h2>
-        <p className="mb-4 text-xs text-gray-500">Counts only. No visitor names, numbers or full messages are stored.</p>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[["People who opened it", sessions], ["Tapped a suggestion", suggestions], ["Typed their own text", typed], ["Used mostly", mostly]].map(([label, value]) => (
+        <h2 className="mb-1 text-sm font-bold">Beauty assistant: from chat to booking</h2>
+        <p className="mb-4 text-xs text-gray-500">Counts only. No visitor names, numbers or messages are stored.</p>
+        <ol className="space-y-3">
+          {steps.map(([label, value], i) => {
+            const share = opened ? Math.min(100, Math.round((value / opened) * 100)) : 0;
+            return (
+              <li key={label} className="text-sm">
+                <p className="flex justify-between gap-2">
+                  <span className="font-semibold">{i + 1}. {label}</span>
+                  <span className="tabular-nums text-gray-600">{value}{i > 0 && opened > 0 ? ` · ${share}%` : ""}</span>
+                </p>
+                <div className="mt-1 h-3 rounded-full bg-[#f1ebf5]">
+                  <div className="h-full rounded-full bg-[linear-gradient(90deg,#7b1fa2,#d81b60)]" style={{ width: `${share}%` }} />
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {summary.map(([label, value]) => (
             <div key={label} className="rounded-2xl bg-[#f8f4fb] px-4 py-3">
               <p className="text-xs font-semibold text-[#6a1b9a]">{label}</p>
               <p className="mt-1 text-2xl font-extrabold tabular-nums">{value}</p>
             </div>
           ))}
         </div>
-        {all > 0 && (
-          <div className="mt-4">
-            <div className="flex h-3 overflow-hidden rounded-full bg-[#f1ebf5]" role="img" aria-label={`${share(suggestions)}% suggestions, ${share(typed)}% typed`}>
-              <span className="bg-[#7b1fa2]" style={{ width: `${share(suggestions)}%` }} />
-              <span className="bg-[#d81b60]" style={{ width: `${share(typed)}%` }} />
-            </div>
-            <p className="mt-2 flex gap-4 text-xs text-gray-600">
-              <span><b className="text-[#7b1fa2]">●</b> Suggestions {share(suggestions)}%</span>
-              <span><b className="text-[#d81b60]">●</b> Typed {share(typed)}%</span>
-            </p>
-          </div>
-        )}
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
-        <Bars title="Most tapped suggestions" rows={data.assistantOptions} empty="No suggestions tapped between these dates." />
-        <Bars title="Most typed words" rows={data.assistantKeywords} empty="No typed messages between these dates." />
-        <Bars title="Asked for, not in gallery yet" rows={data.assistantWishes} empty="Nothing requested that is missing." />
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {assistantLists(data).map(([title, rows, empty]) => <Bars key={title} title={title} rows={rows} empty={empty} />)}
       </div>
     </section>
   );
@@ -116,13 +137,11 @@ export default function AnalyticsPage() {
           return { title, rows, total: title === "Enquiries" ? data.enquiries : rows.reduce((n, r) => n + r[1], 0) };
         }),
         daily,
-        assistant: { sessions: data.totals.assistant_session ?? 0, suggestions: data.totals.assistant_suggestion ?? 0, typed: data.totals.assistant_typed ?? 0 },
+        assistant: assistantSteps(data.totals),
         lists: [
           { title: "Most viewed categories", rows: data.viewedCategories.map((r) => [r.name, r.count]) },
           { title: "Most shared categories", rows: data.sharedCategories.map((r) => [r.name, r.count]) },
-          { title: "Assistant: most tapped suggestions", rows: data.assistantOptions.map((r) => [r.name, r.count]) },
-          { title: "Assistant: most typed words", rows: data.assistantKeywords.map((r) => [r.name, r.count]) },
-          { title: "Assistant: asked for, not in gallery yet", rows: data.assistantWishes.map((r) => [r.name, r.count]) },
+          ...assistantLists(data).map(([title, rows]) => ({ title: `Assistant: ${title.toLowerCase()}`, rows: rows.map((r): [string, number] => [r.name, r.count]) })),
         ],
         photos: [
           { title: "Most viewed photographs", rows: data.viewedImages.map((r) => [r.id, r.count]) },

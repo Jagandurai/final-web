@@ -56,7 +56,7 @@ $ease: cubic-bezier(0.22, 0.9, 0.25, 1);
   display: flex;
   flex-direction: column;
   line-height: 1;
-  b { font: 600 1.5rem/1 "Cormorant Garamond", serif; color: $gold; }
+  b { font: 600 1.5rem/1 var(--font-dm), system-ui, sans-serif; color: $gold; }
   small { margin-top: 2px; font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.75; }
 }
 
@@ -140,9 +140,9 @@ $ease: cubic-bezier(0.22, 0.9, 0.25, 1);
 @media (max-width: 760px) {
   .dock {
     display: grid;
-    grid-template-columns: 1fr auto;
-    grid-template-areas: "who ends" "share share" "act act";
-    gap: 10px;
+    grid-template-columns: 3fr 2fr; // three share icons, two action icons: five equal slots
+    grid-template-areas: "who ends" "share act";
+    gap: 10px 0;
     padding: 10px 12px 12px;
     border-radius: 26px;
     width: 100%;
@@ -150,11 +150,11 @@ $ease: cubic-bezier(0.22, 0.9, 0.25, 1);
   }
   .sep { display: none; }
   .who { grid-area: who; }
-  .ends { grid-area: ends; }
-  .sharing { grid-area: share; display: flex; justify-content: space-between; width: 100%; }
-  .sharing > button { flex: 1; width: auto; border-radius: 14px; }
-  .actions { grid-area: act; display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
-  .act { width: 100%; padding: 0 12px; justify-content: center; border-radius: 14px; }
+  .ends { grid-area: ends; justify-self: end; }
+  .sharing { grid-area: share; display: flex; justify-content: space-around; }
+  .actions { grid-area: act; justify-content: space-around; gap: 0; }
+  .act { width: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+  .act span { display: none; }
   .count small { display: inline; margin-left: 6px; }
   .count { flex-direction: row; align-items: baseline; }
   .round { width: 36px; height: 36px; }

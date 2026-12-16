@@ -26,12 +26,15 @@ export default function Calendar({
   slot,
   onSelect,
   onDisabled,
+  hideSlots,
 }: {
   value: string;
   slot?: string;
   onSelect: (date: string, slot: string) => void;
   /** The owner has not switched the calendar on. */
   onDisabled?: () => void;
+  /** The caller asks for the time separately. */
+  hideSlots?: boolean;
 }) {
   const [month, setMonth] = useState(() => (value || new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })).slice(0, 7));
   const [data, setData] = useState<Month | null>(null);
@@ -90,7 +93,7 @@ export default function Calendar({
           ))}
         </div>
       )}
-      {chosen && chosen.slots.length > 0 && (
+      {!hideSlots && chosen && chosen.slots.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Time slots">
           {chosen.slots.map((s) => (
             <button key={s} type="button" aria-pressed={slot === s} onClick={() => onSelect(chosen.date, s)} className={`rounded-full border px-3 py-1 text-xs ${slot === s ? "border-[#7b1fa2] bg-[#7b1fa2] text-white" : "border-[#ead3f1] bg-white"}`}>

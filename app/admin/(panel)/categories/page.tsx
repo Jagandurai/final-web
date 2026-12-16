@@ -7,6 +7,7 @@ import { api, attempt, danger, Field, input, Modal, primary, State, Tabs, useApi
 import { Banner } from "@/src/components/admin/charts";
 import Link from "next/link";
 import { thumb } from "@/src/lib/shared";
+import { categoryOptions } from "@/src/components/admin/parts";
 
 type Category = {
   id: string;
@@ -20,7 +21,7 @@ type Category = {
   count: number;
   dimension?: string;
 };
-type Tag = { id: string; name: string; slug: string };
+type Tag = { id: string; name: string; slug: string; categories: string[] };
 
 const ico = "h-4 w-4";
 const iconBtn = "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#eadcf5] bg-[#faf6fd] text-[#6a1b9a] transition hover:bg-[#6a1b9a] hover:text-white active:scale-95";
@@ -70,9 +71,44 @@ function DeleteForm({ category, all, onClose, onDone }: { category: Category; al
   );
 }
 
-function Tags() {
+function EditTag({ tag, options, onClose, onDone }: { tag: Tag; options: { id: string; label: string }[]; onClose: () => void; onDone: () => void }) {
+  const [name, setName] = useState(tag.name);
+  // A tag under several categories keeps them unless one is picked here.
+  const [category, setCategory] = useState(tag.categories.length === 1 ? tag.categories[0] : "");
+  return (
+    <Modal title={`Edit “${tag.name}”`} onClose={onClose}>
+      <form
+        className="space-y-3 text-sm"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (await attempt(() => api(`tags/${tag.id}`, "PATCH", { name, ...(category && { category }) }), "Saved")) {
+            onDone();
+            onClose();
+          }
+        }}
+      >
+        <Field label="Tag name">
+          <input className={input} required value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field label="Category">
+          <Select className={input} value={category} onChange={(e) => setCategory(e.target.value)}>
+            <option value="">{tag.categories.length > 1 ? "Keep current categories" : "Choose a category"}</option>
+            {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </Select>
+        </Field>
+        <button className={primary}>Save tag</button>
+      </form>
+    </Modal>
+  );
+}
+
+function Tags({ categories }: { categories: Category[] }) {
   const { data, error, loading, reload } = useApi<Tag[]>("tags");
   const [name, setName] = useState("");
+  const [category, setCategory] = useState("");
+  const [editing, setEditing] = useState<Tag | null>(null);
+  const options = categoryOptions(categories);
+  const labels = new Map(options.map((o) => [o.id, o.label]));
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between px-1">
@@ -86,22 +122,31 @@ function Tags() {
         className="flex flex-col gap-2 rounded-2xl border border-[#eadcf5] bg-white p-3 shadow-sm sm:flex-row"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (await attempt(() => api("tags", "POST", { name }), "Tag added")) {
+          if (!category) return void attempt(async () => { throw new Error("Choose a category first"); });
+          if (await attempt(() => api("tags", "POST", { name, category }), "Tag added")) {
             setName("");
             reload();
           }
         }}
       >
+        <Select className={`${input} sm:!w-56`} aria-label="Category for the new tag" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value="">Choose category…</option>
+          {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+        </Select>
         <input className={`${input} flex-1`} required placeholder="Add a new tag, e.g. Bridal Glow" aria-label="New tag name" value={name} onChange={(e) => setName(e.target.value)} />
-        <button className={primary}>+ Add tag</button>
+        <button className={primary} disabled={!category}>+ Add tag</button>
       </form>
+      {!options.length && <p className="px-1 text-xs text-amber-700">Add a category first. Every tag belongs to one.</p>}
       <State loading={loading && !data} error={error} empty={data?.length === 0 && "No tags yet."} />
       <ul className="grid gap-3 sm:grid-cols-2">
         {data?.map((tag) => (
           <li key={tag.id} className="group flex items-center justify-between gap-3 rounded-2xl border border-[#eadcf5] bg-white p-3 text-sm shadow-sm transition hover:-translate-y-0.5 hover:border-[#c9a4e3] hover:shadow-md">
             <span className="flex min-w-0 items-center gap-3">
               <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#6a1b9a] to-[#c2185b] text-base font-bold text-white">#</span>
-              <span className="truncate font-semibold text-[#2b0a3d]">{tag.name}</span>
+              <span className="min-w-0">
+                <span className="block truncate font-semibold text-[#2b0a3d]">{tag.name}</span>
+                <span className="block truncate text-xs text-gray-500">{tag.categories.map((id) => labels.get(id)).filter(Boolean).join(", ") || "No category"}</span>
+              </span>
             </span>
             <span className="flex gap-2">
               <button
@@ -109,10 +154,7 @@ function Tags() {
                 className={iconBtn}
                 aria-label={`Edit ${tag.name}`}
                 title="Edit"
-                onClick={async () => {
-                  const next = window.prompt("Tag name", tag.name);
-                  if (next && (await attempt(() => api(`tags/${tag.id}`, "PATCH", { name: next }), "Saved"))) reload();
-                }}
+                onClick={() => setEditing(tag)}
               >
                 <Svg d={I.edit} />
               </button>
@@ -131,6 +173,7 @@ function Tags() {
           </li>
         ))}
       </ul>
+      {editing && <EditTag tag={editing} options={options} onClose={() => setEditing(null)} onDone={reload} />}
     </div>
   );
 }
@@ -165,7 +208,7 @@ export default function CategoriesPage() {
       </Banner>
       <Tabs tabs={["Categories", "Tags"]} active={tab} onChange={setTab} />
       {tab === "Tags" ? (
-        <Tags />
+        <Tags categories={all} />
       ) : (
         <>
           <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">

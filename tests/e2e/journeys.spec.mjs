@@ -244,9 +244,13 @@ test("contact form submits once", async ({ page }) => {
 
 test("SEO: metadata, crawler files, security headers", async ({ page, request }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle(/Lovely Looks \| Bridal Makeup/);
+  await expect(page).toHaveTitle(/Lovely Looks Beauty Salon \| Makeup Artist/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /^https:\/\/www\.lovelylooks\.in\/?$/);
-  expect(await page.locator('script[type="application/ld+json"]').textContent()).toContain('"BeautySalon"');
+  expect((await page.locator('script[type="application/ld+json"]').allTextContents()).join()).toContain('"BeautySalon"');
+  // Photographs and their structured data are in the server's HTML, without JavaScript.
+  const galleryHtml = await (await request.get("/gallery")).text();
+  expect(galleryHtml).toContain('"ImageObject"');
+  expect(galleryHtml).toContain('href="/gallery/makeup"');
   const look = await (await request.get("/look/abc")).text();
   expect(look).toContain('<link rel="canonical" href="https://www.lovelylooks.in/look/abc"');
   expect(look).toContain("c_limit,w_1200,q_auto,f_jpg/gallery/abc");

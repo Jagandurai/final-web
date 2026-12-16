@@ -6,7 +6,7 @@ export type PdfReport = {
   to: string;
   groups: { title: string; total: number; rows: [string, number][] }[];
   daily: { date: string; count: number }[];
-  assistant: { sessions: number; suggestions: number; typed: number };
+  assistant: [step: string, count: number][];
   lists: { title: string; rows: [string, number][] }[];
   photos: { title: string; rows: [string, number][] }[];
 };
@@ -75,7 +75,7 @@ export async function downloadAnalyticsPdf(report: PdfReport) {
   const tiles: [string, number][] = [
     ["Gallery page views", gal?.rows.find((r) => r[0] === "Gallery page views")?.[1] ?? 0],
     ["Enquiry records", report.groups.find((g) => g.title === "Enquiries")?.total ?? 0],
-    ["Assistant sessions", report.assistant.sessions],
+    ["Assistant sessions", report.assistant[0][1]],
     ["Views in period", report.daily.reduce((n, d) => n + d.count, 0)],
   ];
   const tw = (W - M * 2 - 30) / 4;
@@ -102,14 +102,8 @@ export async function downloadAnalyticsPdf(report: PdfReport) {
   heading("Gallery views by day", `${report.daily.length} days`);
   table(["Date", "Views"], report.daily.map((d) => [nice(d.date), d.count]));
 
-  const all = report.assistant.suggestions + report.assistant.typed;
-  const pct = (n: number) => (all ? `${Math.round((n / all) * 100)}%` : "0%");
-  heading("Beauty assistant usage");
-  table(["Measure", "Count"], [
-    ["People who opened it", report.assistant.sessions],
-    ["Tapped a suggestion", `${report.assistant.suggestions} (${pct(report.assistant.suggestions)})`],
-    ["Typed their own text", `${report.assistant.typed} (${pct(report.assistant.typed)})`],
-  ]);
+  heading("Beauty assistant: from chat to booking");
+  table(["Step", "Count"], report.assistant);
 
   for (const l of report.lists) {
     heading(l.title);

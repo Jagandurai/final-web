@@ -18,7 +18,15 @@ const nextConfig: NextConfig = {
     remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+    // Set at build time. APP_ENV wins over Vercel's own setting, as in src/server/env.ts.
+    const env = process.env.APP_ENV || process.env.VERCEL_ENV;
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Demo and preview addresses, including a production deployment's *.vercel.app alias.
+      { source: "/:path*", has: [{ type: "host", value: ".*\\.vercel\\.app" }], headers: noindex },
+      ...(env && !["production", "test"].includes(env) ? [{ source: "/:path*", headers: noindex }] : []),
+    ];
   },
 };
 
