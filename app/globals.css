@@ -17,6 +17,10 @@ body {
   margin: 0;
   padding: 0;
 }
+/* Keeps the scrollbar's space, so opening a photo preview or menu does not shift the page. */
+html {
+  scrollbar-gutter: stable;
+}
 
 /* ROOT */
 :root {

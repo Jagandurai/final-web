@@ -10,6 +10,8 @@ export const GALLERY_STATE = "gallery:state";
 export const GALLERY_PENDING = "ll_gallery_apply";
 /** Set by the header too: opens the gallery showing the customer's Favourites. */
 export const OPEN_LIKED = "openLikedFilter";
+/** The heading above the photographs, where the assistant scrolls to. */
+export const RESULTS_ID = "gallery-results";
 
 export type ApplyDetail = { query: string; sort: string; liked: boolean };
 export type StateDetail = { query: string; sort: string; liked: boolean; total: number };

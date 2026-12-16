@@ -45,6 +45,7 @@ export default function EnquiriesPage() {
   return (
     <>
       <Heading title="Enquiries & Appointments" />
+      <p className="mb-3 text-sm text-gray-500">Enquiries are deleted automatically after 3 months. Upcoming appointments are kept.</p>
       <Tabs tabs={["All", ...STATUSES.map(label), "Availability"]} active={tab} onChange={(t) => { setTab(t); setPage(1); }} />
       {tab === "Availability" ? (
         <AvailabilityTab />

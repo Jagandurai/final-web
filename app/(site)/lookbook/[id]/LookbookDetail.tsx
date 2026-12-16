@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ImageUp, Link2, Pencil, Plus, Send, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Pencil, Plus, Send, Trash2, Star } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import Lightbox from "@/src/components/Gallery/Lightbox";
 import PreviewActions from "@/src/components/Gallery/PreviewActions";
@@ -26,7 +26,6 @@ export default function LookbookDetail({ id }: { id: string }) {
   const { byId, loading } = useImages(book ? book.imageIds : null);
   const [edit, setEdit] = useState(editing);
   const [form, setForm] = useState({ name: "", description: "" });
-  const [chosen, setChosen] = useState<string[]>([]);
   const [preview, setPreview] = useState<number | null>(null);
   const [enquiry, setEnquiry] = useState<EnquiryRequest | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -57,7 +56,7 @@ export default function LookbookDetail({ id }: { id: string }) {
     lookbook.update(id, { imageIds: ids });
   };
   const removeIds = async (ids: string[]) => {
-    if (await lookbook.update(id, { imageIds: book.imageIds.filter((i) => !ids.includes(i)) })) setChosen([]);
+    await lookbook.update(id, { imageIds: book.imageIds.filter((i) => !ids.includes(i)) });
   };
   const saveDetails = async () => {
     if (await lookbook.update(id, form)) {
@@ -142,36 +141,28 @@ export default function LookbookDetail({ id }: { id: string }) {
 
       <div className={styles.wrap}>
         {lookbook.guest && <p className={styles.guestNote}>Saved in this browser only. Sign in to keep this Lookbook on all your devices.</p>}
-        {chosen.length > 0 && (
-          <div className={styles.bulk} role="toolbar" aria-label="Selected photographs">
-            <b>{chosen.length} selected</b>
-            <button type="button" onClick={() => removeIds(chosen)}><Trash2 size={15} /> Remove from this Lookbook</button>
-            <button type="button" onClick={() => setChosen([])}>Clear</button>
-          </div>
-        )}
         {loading && book.imageIds.length > 0 ? (
           <div className={styles.grid} aria-busy="true">{Array.from({ length: 4 }, (_, i) => <div key={i} className={styles.skeleton} />)}</div>
         ) : !images.length ? (
           <div className={styles.empty}>
             <h2>This Lookbook is empty</h2>
-            <p>Use the Lookbook icon on any photograph in the gallery to add it here.</p>
+            <p>Open any photograph in the gallery and tap the Lookbook icon to add it here.</p>
             <Link href="/gallery" className={styles.cta}>Explore the gallery</Link>
           </div>
         ) : (
           <div className={styles.grid}>
             {images.map((image, index) => (
-              <article key={image.id} className={styles.card}>
+              <article key={image.id} data-photo-id={image.id} className={`${styles.card} ${cover?.id === image.id ? styles.isCover : ""}`}>
                 <button type="button" className={styles.photo} onClick={() => setPreview(index)} aria-label={`Open look ${refCode(image.id)}`}>
                   <img src={thumb(image.image_url, 700)} alt={image.alt || image.title || `Look ${refCode(image.id)}`} loading="lazy" />
                   <span className={styles.shade} />
                   <span className={styles.name}>{image.title || refCode(image.id)}</span>
                 </button>
-                {cover?.id === image.id && <span className={styles.coverTag}>Cover</span>}
-                <button type="button" className={`${styles.tickBtn} ${chosen.includes(image.id) ? styles.tickOn : ""}`} aria-pressed={chosen.includes(image.id)} aria-label={`Select look ${refCode(image.id)}`} onClick={() => setChosen((c) => (c.includes(image.id) ? c.filter((i) => i !== image.id) : [...c, image.id]))}><Check size={15} /></button>
+                {cover?.id === image.id && <span className={styles.coverTag}><Star size={11} fill="currentColor" /> Cover</span>}
                 <div className={styles.tools}>
                   <button type="button" disabled={index === 0} onClick={() => move(index, -1)} aria-label="Move earlier" title="Move earlier"><ArrowUp size={18} strokeWidth={2.8} /></button>
                   <button type="button" disabled={index === images.length - 1} onClick={() => move(index, 1)} aria-label="Move later" title="Move later"><ArrowDown size={18} strokeWidth={2.8} /></button>
-                  <button type="button" disabled={cover?.id === image.id} onClick={() => lookbook.update(id, { coverId: image.id })} aria-label="Use as cover" title="Change Cover"><ImageUp size={18} strokeWidth={2.4} /></button>
+                  <button type="button" className={styles.coverBtn} aria-pressed={cover?.id === image.id} onClick={() => lookbook.update(id, { coverId: image.id })} aria-label="Use as cover" title={cover?.id === image.id ? "Cover photo" : "Set as cover"}><Star size={19} strokeWidth={2.4} fill={cover?.id === image.id ? "currentColor" : "none"} /></button>
                   <button type="button" onClick={() => removeIds([image.id])} aria-label="Remove from this Lookbook" title="Remove from this Lookbook"><Trash2 size={18} strokeWidth={2.4} /></button>
                 </div>
               </article>
@@ -192,7 +183,7 @@ export default function LookbookDetail({ id }: { id: string }) {
       </div>
 
       {preview !== null && images[preview] && (
-        <Lightbox images={images} index={preview} onIndex={setPreview} onClose={() => setPreview(null)} protect={!settings.gallery.allowDownload} actions={(image) => <PreviewActions image={image} selected={chosen.includes(image.id)} onSelect={() => setChosen((c) => (c.includes(image.id) ? c.filter((i) => i !== image.id) : [...c, image.id]))} />} />
+        <Lightbox images={images} index={preview} onIndex={setPreview} onClose={() => setPreview(null)} protect={!settings.gallery.allowDownload} actions={(image) => <PreviewActions image={image} />} />
       )}
       {enquiry && <EnquirySheet request={enquiry} onClose={() => setEnquiry(null)} />}
     </main>

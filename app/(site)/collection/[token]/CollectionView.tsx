@@ -65,7 +65,7 @@ export default function CollectionView({ token, name, description = "", images }
       </div>
       <div className={`${styles.gallery} [--column-count:2] md:[--column-count:3] lg:[--column-count:4]`}>
         {images.map((image, index) => (
-          <div className={styles.item} key={image.id}>
+          <div className={styles.item} key={image.id} data-photo-id={image.id}>
             <img
               src={thumb(image.image_url, 900)}
               alt={image.alt || image.title || `Look ${refCode(image.id)}`}

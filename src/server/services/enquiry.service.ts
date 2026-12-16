@@ -39,8 +39,24 @@ export async function saveEnquiry(kind: "booking" | "contact", body: Body) {
   }
 }
 
+export const KEEP_MONTHS = 3;
+
+/** Enquiries are kept for three months. One for an appointment more recent than that stays. */
+export async function deleteOldEnquiries(now = new Date()) {
+  const cutoff = new Date(now);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - KEEP_MONTHS);
+  // Contact messages have no appointment date; an empty one counts as old.
+  const { deletedCount } = await Enquiry.deleteMany({
+    createdAt: { $lt: cutoff },
+    $or: [{ eventDate: { $in: [null, ""] } }, { eventDate: { $lt: cutoff.toISOString().slice(0, 10) } }],
+  });
+  return deletedCount;
+}
+
 export async function listEnquiries(query: URLSearchParams) {
   await connectDB();
+  // Cleared whenever the list is opened; a failure must not hide the list.
+  await deleteOldEnquiries().catch((error) => console.error("Could not delete old enquiries:", error));
   const status = query.get("status");
   const filter = ENQUIRY_STATUSES.some((s) => s === status) ? { status: status as "new" } : {};
   const page = Math.max(1, parseInt(query.get("page") ?? "", 10) || 1);

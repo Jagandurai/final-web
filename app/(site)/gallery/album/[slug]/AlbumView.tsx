@@ -1,15 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Heart } from "lucide-react";
 import BeforeAfter from "@/src/components/Gallery/BeforeAfter";
 import Lightbox from "@/src/components/Gallery/Lightbox";
 import PreviewActions from "@/src/components/Gallery/PreviewActions";
 import ShareActions from "@/src/components/Share/ShareActions";
 import EnquirySheet, { type EnquiryRequest } from "@/src/components/Enquiry/EnquirySheet";
-import { useFavorites } from "@/src/context/FavoritesContext";
 import { useLookbook } from "@/src/context/LookbookContext";
-import LookbookButton from "@/src/components/Lookbook/LookbookButton";
 import { useSettings } from "@/src/context/SettingsContext";
 import { refCode, thumb, track } from "@/src/lib/shared";
 import { publicUrl, type ShareTarget } from "@/src/lib/sharing";
@@ -21,7 +18,6 @@ const button = "rounded-full border border-[#ead3f1] bg-white px-5 py-3 text-sm 
 
 export default function AlbumView({ album }: { album: Album }) {
   const settings = useSettings();
-  const favorites = useFavorites();
   const lookbook = useLookbook();
   const [preview, setPreview] = useState<number | null>(null);
   const [enquiry, setEnquiry] = useState<EnquiryRequest | null>(null);
@@ -40,14 +36,10 @@ export default function AlbumView({ album }: { album: Album }) {
       </div>
       <div className="columns-2 gap-3 md:columns-3">
         {album.images.map((image, index) => (
-          <div key={image.id} className="relative mb-3 break-inside-avoid">
+          <div key={image.id} data-photo-id={image.id} className="relative mb-3 break-inside-avoid">
             <button type="button" className="block w-full" onClick={() => setPreview(index)}>
               <img src={thumb(image.image_url, 900)} alt={image.alt || image.title || `${album.name} look ${refCode(image.id)}`} loading={index ? "lazy" : "eager"} className="w-full rounded-2xl" />
             </button>
-            <button type="button" aria-label={favorites.has(image.id) ? "Remove from Favourites" : "Add to Favourites"} title={favorites.has(image.id) ? "Remove from Favourites" : "Add to Favourites"} onClick={() => favorites.toggle(image.id)} className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90">
-              <Heart size={18} fill={favorites.has(image.id) ? "#e91e63" : "none"} color={favorites.has(image.id) ? "#e91e63" : "#000"} />
-            </button>
-            <LookbookButton imageId={image.id} previews={[image.image_url]} />
           </div>
         ))}
       </div>

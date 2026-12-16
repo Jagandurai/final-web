@@ -6,7 +6,8 @@ import {
   ArrowLeft, CalendarDays, Check, Clock, Home, Images, Minus, Scissors, Send, Sparkles, Wand2, X, Brush, Flower2,
 } from "lucide-react";
 import Calendar from "@/src/components/Availability/Calendar";
-import { GALLERY_APPLY, GALLERY_PENDING, GALLERY_STATE, OPEN_LIKED, whenGalleryLoaded } from "@/src/lib/galleryBridge";
+import { GALLERY_APPLY, GALLERY_PENDING, GALLERY_STATE, OPEN_LIKED, RESULTS_ID, whenGalleryLoaded } from "@/src/lib/galleryBridge";
+import { claimScroll, scrollToSection } from "@/src/lib/scroll";
 import { businessToday, niceDate, track } from "@/src/lib/shared";
 import type { Catalogue, Receipt, Understood } from "@/src/lib/assistant";
 import type { AssistantInfo } from "./AssistantLauncher";
@@ -227,7 +228,10 @@ export default function AssistantPanel({ info, open, onMinimise, onClose, previe
       if (liked) sessionStorage.setItem(OPEN_LIKED, "1");
     } catch {}
     const waiting = whenGalleryLoaded(query, liked);
-    if (window.location.pathname === "/gallery") {
+    const elsewhere = window.location.pathname !== "/gallery";
+    // Arriving from another page, the saved gallery position must not be restored.
+    if (elsewhere) claimScroll();
+    if (!elsewhere) {
       sessionStorage.removeItem(GALLERY_PENDING);
       sessionStorage.removeItem(OPEN_LIKED);
       window.history.replaceState(window.history.state, "", url);
@@ -235,12 +239,15 @@ export default function AssistantPanel({ info, open, onMinimise, onClose, previe
     } else router.push(url);
     const loaded = await waiting;
     setBusy(false);
+    if (!loaded || !loaded.total) claimScroll(false);
     if (!loaded) return say("The gallery is taking longer than expected. Please try again.");
-    if (!loaded.total) return say(liked ? "None of your Favourites match that." : "There are no photographs for that just now.");
+    // Stay open and offer something else.
+    if (!loaded.total) return go("gallery", {}, liked ? "None of your Favourites match that. Here is what you can explore." : "There are no photographs for that just now. Here is what you can explore.");
     count("assistant_view");
     if (patch.look) count("assistant_look", patch.look);
     go("viewing", patch, `${loaded.total} look${loaded.total === 1 ? "" : "s"} shown in the gallery.`);
     if (info.autoMinimize !== false) onMinimise();
+    scrollToSection(RESULTS_ID);
   };
 
   const another = () => {

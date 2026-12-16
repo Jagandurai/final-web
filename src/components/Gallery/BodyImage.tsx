@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { BookImage, Check, Heart, ChevronDown, Search, SlidersHorizontal, Star, Tag as TagIcon, X } from "lucide-react";
@@ -19,15 +19,16 @@ import showcase from "./Showcase.module.scss";
 import EnquirySheet, { type EnquiryRequest } from "@/src/components/Enquiry/EnquirySheet";
 import { useFavorites } from "@/src/context/FavoritesContext";
 import { useLookbook } from "@/src/context/LookbookContext";
-import LookbookButton from "@/src/components/Lookbook/LookbookButton";
 import type { AlbumCard, PublicTransformation } from "@/src/server/services/album.service";
 import { useAuth } from "@/src/context/AuthContext";
 import { useSettings } from "@/src/context/SettingsContext";
-import { GALLERY_APPLY, GALLERY_PENDING, GALLERY_STATE, type ApplyDetail } from "@/src/lib/galleryBridge";
+import { GALLERY_APPLY, GALLERY_PENDING, GALLERY_STATE, OPEN_LIKED, RESULTS_ID, type ApplyDetail } from "@/src/lib/galleryBridge";
 import {
   refCode, track,
   type GalleryImage, type PublicCategory, type PublicTag,
 } from "@/src/lib/shared";
+import { memory, pageKey } from "@/src/lib/scroll";
+import { readSnapshot, saveSnapshot } from "@/src/lib/gallerySnapshot";
 import { CARD_SIZES, CARD_WIDTHS, imgSrcSet, imgUrl } from "@/src/lib/images";
 
 const PER_PAGE = 18;
@@ -155,23 +156,57 @@ export default function BodyImage({
     return { slugs, tagSlugs };
   }, [categories, tags]);
 
-  useEffect(() => {
+  // Once per visit: filters come from the address, or from where the customer left this gallery.
+  const arrived = useRef(false);
+  useLayoutEffect(() => {
+    if (arrived.current) return;
+    arrived.current = true;
+    const path = window.location.pathname;
     const params = new URLSearchParams(window.location.search);
-    const { slugs, tagSlugs } = readFilters(params);
+    let requested = false;
     try {
       const pending = JSON.parse(sessionStorage.getItem(GALLERY_PENDING) ?? "null");
       sessionStorage.removeItem(GALLERY_PENDING);
+      requested = Boolean(pending) || sessionStorage.getItem(OPEN_LIKED) === "1";
       if (pending?.sort === "oldest" || pending?.sort === "latest") setSort(pending.sort);
     } catch {}
-    if (slugs.length) setPicked(slugs);
-    if (tagSlugs.length) setPickedTags(tagSlugs);
-    const text = params.get("q");
-    if (text) {
-      setSearch(text);
-      setQ(text);
+    // A new request from the assistant or header always wins over what was saved.
+    let key = pageKey(path, window.location.search);
+    if (key === path) key = memory().last[path] ?? key;
+    const saved = requested || params.has("look") ? null : readSnapshot(key);
+    if (saved) {
+      setPicked(saved.picked);
+      setPickedTags(saved.pickedTags);
+      setSearch(saved.q);
+      setQ(saved.q);
+      setSort(saved.sort);
+      setLiked(saved.liked);
+      setShowTags(saved.showTags);
+      setShowFilters(saved.showFilters);
+      // Favourites are read fresh; other lists come back exactly as they were, pages and order included.
+      if (!saved.liked) {
+        setImages(saved.images);
+        setPage(saved.page);
+        setHasMore(saved.hasMore);
+        setTotal(saved.total);
+        setLoading(false);
+        initialKey.current = saved.apiKey;
+      }
+    } else {
+      const { slugs, tagSlugs } = readFilters(params);
+      if (slugs.length) setPicked(slugs);
+      if (tagSlugs.length) setPickedTags(tagSlugs);
+      const text = params.get("q");
+      if (text) {
+        setSearch(text);
+        setQ(text);
+      }
     }
     setReady(true);
   }, [readFilters]);
+
+  // What was last reported belongs to this gallery only.
+  useEffect(() => () => void delete window.llGallery, []);
 
   // The assistant replaces the filters wholesale; this gallery stays the single source of truth.
   useEffect(() => {
@@ -258,6 +293,13 @@ export default function BodyImage({
   }, [ready, loading, loadedKey, currentKey, filterParams, sort, liked, total]);
 
   useEffect(() => {
+    if (!ready || loading || loadedKey !== currentKey) return;
+    saveSnapshot(pageKey(window.location.pathname, window.location.search), {
+      apiKey: currentKey, picked, pickedTags, q, sort, liked, showTags, showFilters, images, page, hasMore, total,
+    });
+  }, [ready, loading, loadedKey, currentKey, picked, pickedTags, q, sort, liked, showTags, showFilters, images, page, hasMore, total]);
+
+  useEffect(() => {
     track(category ? "category_view" : "gallery_view", category?.id);
   }, [category]);
 
@@ -313,9 +355,6 @@ export default function BodyImage({
   useEffect(() => {
     window.dispatchEvent(new CustomEvent(FILTER_CHANGED_EVENT, { detail: { liked, filter: liked ? "liked" : "all" } }));
   }, [liked]);
-
-  const toggleFavorite = (image: GalleryImage) => favoriteList.toggle(image.id);
-
   /* Selection */
   const toggleSelect = (image: GalleryImage) =>
     setSelected((current) => {
@@ -544,7 +583,7 @@ export default function BodyImage({
         </ShelfFrame>
       )}
 
-      <div className={showcase.gridHead}>
+      <div id={RESULTS_ID} className={showcase.gridHead}>
         <div>
           <span className={showcase.kicker}>{liked ? "Your Favourites" : filtered ? "Filtered Results" : "The Full Collection"}</span>
           <h2>{liked ? "Liked Looks" : filtered ? "Matching Looks" : "All Looks"}</h2>
@@ -553,10 +592,9 @@ export default function BodyImage({
 
       <div className={styles.gallery} >
         {images.map((image, index) => {
-          const isFavorite = favorites?.includes(image.id) ?? false;
           const isSelected = selected.has(image.id);
           return (
-            <div className={`${styles.item} ${isSelected ? "ring-4 ring-[#8b1fa2]" : ""}`} key={image.id}>
+            <div className={`${styles.item} ${isSelected ? "ring-4 ring-[#8b1fa2]" : ""}`} key={image.id} data-photo-id={image.id}>
               {image.isFeatured && !image.isPinned && (
                 <span className={styles.featured}><Star size={12} fill="currentColor" /> Featured</span>
               )}
@@ -565,10 +603,6 @@ export default function BodyImage({
                   <img src={PIN_ICON_URL} alt="Pinned" />
                 </div>
               )}
-              <button type="button" className={styles.favoriteButton} onClick={() => toggleFavorite(image)} aria-label={isFavorite ? "Remove from Favourites" : "Add to Favourites"} title={isFavorite ? "Remove from Favourites" : "Add to Favourites"}>
-                <Heart size={20} fill={isFavorite ? "#e91e63" : "none"} color={isFavorite ? "#e91e63" : "#000"} strokeWidth={isFavorite ? 0 : 2} />
-              </button>
-              <LookbookButton imageId={image.id} previews={[image.image_url]} />
               <img
                 src={imgUrl(image.image_url, 640)}
                 srcSet={imgSrcSet(image.image_url, CARD_WIDTHS)}

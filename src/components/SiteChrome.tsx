@@ -8,7 +8,7 @@ import AdvertisementPopup from "@/src/components/Booking/AdvertisementPopup";
 import FloatingActions from "@/src/components/FloatingActions/FloatingActions";
 import { AuthProvider } from "@/src/context/AuthContext";
 import Toaster from "@/src/components/Toaster";
-import ScrollToTop from "@/src/components/ScrollToTop/ScrollToTop";
+import ScrollRestoration from "@/src/components/ScrollRestoration";
 import { SettingsProvider, type PublicSettings } from "@/src/context/SettingsContext";
 import { FavoritesProvider } from "@/src/context/FavoritesContext";
 import { LookbookProvider } from "@/src/context/LookbookContext";
@@ -31,7 +31,7 @@ export default function SiteChrome({
         <FavoritesProvider>
         <LookbookProvider>
         <BookingProvider>
-          <ScrollToTop />
+          <ScrollRestoration />
           <Header />
           <main className="flex-1">{children}</main>
           <Footer />

@@ -128,7 +128,7 @@ export default function FavouritesView() {
           <>
             <div className={styles.grid}>
               {images.map((image, index) => (
-                <article key={image.id} className={styles.card} style={{ animationDelay: `${Math.min(index, 12) * 55}ms` }}>
+                <article key={image.id} data-photo-id={image.id} className={styles.card} style={{ animationDelay: `${Math.min(index, 12) * 55}ms` }}>
                   <button type="button" className={styles.photo} onClick={() => setPreview(index)} aria-label={`Open look ${refCode(image.id)}`}>
                     <img src={thumb(image.image_url, 700)} alt={image.alt || image.title || `Look ${refCode(image.id)}`} loading="lazy" />
                     <span className={styles.shade} />

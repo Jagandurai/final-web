@@ -381,7 +381,6 @@ $plum: #6a1b9a;
   button { width: 38px; height: 36px; border-radius: 10px; background: #e9d3f6; color: #3d0b57; box-shadow: 0 1px 3px rgba(79, 35, 93, 0.2); transition: background 0.2s, color 0.2s; &:hover:not(:disabled) { background: $plum; color: #fff; } &:disabled { opacity: 0.4; } }
   button:last-child { background: #fde2e4; color: #b91c1c; &:hover { background: #dc2626; color: #fff; } }
 }
-.tickBtn { width: 32px; height: 32px; background: rgba(40, 8, 50, 0.7); border-color: #fff; }
 
 /* ---- photo tool icons: bold and solid ---- */
 .tools {
@@ -389,3 +388,15 @@ $plum: #6a1b9a;
   button { width: 42px; height: 40px; border-radius: 12px; background: #7b1fa2; color: #fff; box-shadow: 0 4px 10px rgba(123, 31, 162, 0.35); &:hover:not(:disabled) { background: #4a1063; transform: translateY(-2px); } &:disabled { opacity: 1; background: #d9c7e6; color: #8a6fa0; box-shadow: none; cursor: not-allowed; } }
   button:last-child { background: #dc2626; color: #fff; box-shadow: 0 4px 10px rgba(220, 38, 38, 0.4); &:hover { background: #b91c1c; } }
 }
+
+/* ---- the cover photograph: gold frame and star ---- */
+.coverTag { display: inline-flex; align-items: center; gap: 4px; pointer-events: none; }
+.isCover .photo { border-color: #e2b866; box-shadow: 0 0 0 2px #c99a3f, 0 10px 24px rgba(201, 154, 63, 0.35); }
+.tools .coverBtn { background: #fff; color: #a8740f; border: 2px solid #e2b866; box-shadow: none; &:hover:not(:disabled) { background: #fff6e0; } }
+.tools .coverBtn[aria-pressed="true"] { background: linear-gradient(135deg, #f1d089, #c99a3f); border-color: transparent; color: #34103f; }
+
+/* Card icons stay true circles: on narrow cards they shrink evenly instead of squashing. */
+.bookActions { display: flex; justify-content: space-between; gap: 6px; }
+.bookActions > .round, .bookActions > .menuWrap { flex: 0 1 38px; min-width: 0; margin-left: 0; }
+.bookActions .round { width: 100%; height: auto; aspect-ratio: 1; padding: 0; }
+.bookActions > div:not(.menuWrap) { flex: 0 1 38px; min-width: 0; }
