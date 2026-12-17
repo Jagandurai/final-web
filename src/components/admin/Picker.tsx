@@ -3,7 +3,7 @@
 import Select from "@/src/components/admin/Select";
 
 import { useState } from "react";
-import { api, attempt, button, input, State, useApi } from "@/src/components/admin/ui";
+import { api, attempt, button, FilterToggle, input, State, useApi } from "@/src/components/admin/ui";
 import { categoryOptions, tagOptions, type Category, type Tag } from "@/src/components/admin/parts";
 import { refCode, thumb } from "@/src/lib/shared";
 
@@ -24,6 +24,7 @@ export default function Picker({
   onToggleMany?: (images: Image[], add: boolean) => void;
 }) {
   const [q, setQ] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
   const [category, setCategory] = useState("");
   const [tag, setTag] = useState("");
   const [page, setPage] = useState(1);
@@ -46,8 +47,12 @@ export default function Picker({
 
   return (
     <div>
-      <div className="mb-2 grid gap-2 sm:grid-cols-3">
-        <input className={input} placeholder="Search or reference" aria-label="Search images" value={q} onChange={change(setQ)} />
+      <div className="mb-2 grid gap-2 md:grid-cols-3">
+        <div className="flex gap-2">
+          <input className={`${input} min-w-0 flex-1`} placeholder="Search or reference" aria-label="Search images" value={q} onChange={change(setQ)} />
+          <FilterToggle open={showFilters} onClick={() => setShowFilters((v) => !v)} active={[category, tag].filter(Boolean).length} controls="picker-filters" />
+        </div>
+        <div id="picker-filters" className={`gap-2 md:col-span-2 md:grid md:grid-cols-2 ${showFilters ? "grid" : "hidden"}`}>
         <Select className={input} aria-label="Category" value={category} onChange={change(setCategory)}>
           <option value="">All categories and sub-categories</option>
           {categoryOptions(categories).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
@@ -56,6 +61,7 @@ export default function Picker({
           <option value="">All tags</option>
           {tagOptions(tags).map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
         </Select>
+        </div>
       </div>
       {onToggleMany && (
         <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">

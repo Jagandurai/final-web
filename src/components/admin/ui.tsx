@@ -3,7 +3,17 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { toast } from "react-toastify";
 import { createRoot, type Root } from "react-dom/client";
-import { AlertTriangle, HelpCircle, Trash2 } from "lucide-react";
+import { AlertTriangle, HelpCircle, SlidersHorizontal, Trash2 } from "lucide-react";
+
+/** Filter icon button that shows/hides a filter panel on mobile; the badge counts active filters. */
+export function FilterToggle({ open, onClick, active, controls }: { open: boolean; onClick: () => void; active: number; controls: string }) {
+  return (
+    <button type="button" aria-expanded={open} aria-controls={controls} aria-label="Toggle filters" onClick={onClick} className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition md:hidden ${open ? "border-transparent bg-gradient-to-br from-[#7b1fa2] to-[#d81b60] text-white shadow" : "border-[#e4dcea] bg-white text-[#6a1b9a]"}`}>
+      <SlidersHorizontal size={18} aria-hidden="true" />
+      {active > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#d81b60] px-1 text-[11px] font-bold text-white ring-2 ring-white">{active}</span>}
+    </button>
+  );
+}
 
 /** Calls an admin API; throws the server's message on failure. */
 export async function api<T = unknown>(path: string, method = "GET", body?: unknown): Promise<T> {

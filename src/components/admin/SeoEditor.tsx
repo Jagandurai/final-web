@@ -47,7 +47,7 @@ export default function SeoEditor({ page }: { page: Key }) {
 
   return (
     <form
-      className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_24rem]"
+      className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 xl:grid-cols-[minmax(0,1fr)_24rem]"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -55,7 +55,7 @@ export default function SeoEditor({ page }: { page: Key }) {
         setBusy(false);
       }}
     >
-      <div className="space-y-3">
+      <div className="min-w-0 space-y-3">
         <section className={`${card} space-y-4`}>
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -114,7 +114,7 @@ export default function SeoEditor({ page }: { page: Key }) {
         <button className={`${primary} w-full sm:w-auto`} disabled={busy}>{busy ? "Saving…" : "Save changes"}</button>
       </div>
 
-      <aside className="grid gap-4 sm:grid-cols-2 xl:sticky xl:top-20 xl:grid-cols-1">
+      <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 xl:sticky xl:top-20 xl:grid-cols-1">
         <div className={card}>
           <h2 className="mb-2 text-sm font-bold">Preview on Google</h2>
           <SearchPreview path={ready.path} title={title} description={description} />

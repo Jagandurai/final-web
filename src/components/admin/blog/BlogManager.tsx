@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ChevronDown, Copy, MoreHorizontal, ExternalLink, EyeOff, FilePlus2, MessageCircle, Pencil, Search, Send, Trash2 } from "lucide-react";
 import { Banner } from "../charts";
-import { api, ask, attempt, button, card, Check, danger, Field, input, primary, State, useApi } from "../ui";
+import { api, ask, attempt, button, card, Check, danger, Field, FilterToggle, input, primary, State, useApi } from "../ui";
 import { STATUS_STYLE, copy, dateText } from "./helpers";
 import { BLOG_CATEGORIES, STATUSES } from "@/src/lib/blog";
 import { thumb, whatsappLink } from "@/src/lib/shared";
@@ -57,6 +57,7 @@ function SettingsCard({ settings, reload }: { settings: Settings; reload: () => 
 
 export default function BlogManager() {
   const [q, setQ] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState("");
   const [from, setFrom] = useState("");
@@ -85,28 +86,28 @@ export default function BlogManager() {
       <div className="mt-4 space-y-2">
         <div className="flex flex-col gap-2 sm:flex-row">
           <Link href="/admin/content/blog/new" className={`${primary} !h-11 justify-center sm:shrink-0`}><FilePlus2 size={16} aria-hidden="true" /> Create Blog</Link>
-          <div className="relative min-w-0 flex-1">
-            <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input className={`${input} !pl-9`} placeholder="Search by title" aria-label="Search blogs by title" value={q} onChange={(e) => setQ(e.target.value)} />
+          <div className="flex min-w-0 flex-1 gap-2">
+            <div className="relative min-w-0 flex-1">
+              <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input className={`${input} !pl-9`} placeholder="Search by title" aria-label="Search blogs by title" value={q} onChange={(e) => setQ(e.target.value)} />
+            </div>
+            <FilterToggle open={showFilters} onClick={() => setShowFilters((v) => !v)} active={[category, status, from, to].filter(Boolean).length} controls="blog-filters" />
           </div>
         </div>
-        <details className="group rounded-xl border border-gray-200 bg-white px-3 py-2 sm:border-0 sm:bg-transparent sm:p-0">
-          <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-purple-800 sm:hidden [&::-webkit-details-marker]:hidden">
-            Filters{(category || status || from || to) ? " (on)" : ""} <ChevronDown size={16} aria-hidden="true" className="transition group-open:rotate-180" />
-          </summary>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:mt-0 sm:flex sm:flex-wrap sm:items-end">
-            <select className={`${input} sm:!w-auto`} aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
+        <div>
+          <div id="blog-filters" className={`mt-2 grid-cols-2 gap-2 md:mt-0 md:flex md:flex-wrap md:items-end ${showFilters ? "grid" : "hidden"}`}>
+            <select className={`${input} md:!w-auto`} aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
               <option value="">All categories</option>
               {[...new Set([...BLOG_CATEGORIES, ...(posts.data ?? []).map((p) => p.category)])].filter(Boolean).map((c) => <option key={c}>{c}</option>)}
             </select>
-            <select className={`${input} sm:!w-auto`} aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
+            <select className={`${input} md:!w-auto`} aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">All statuses</option>
               {STATUSES.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
             </select>
-            <label className="text-xs text-gray-500">From <DateInput  className={`${input} sm:!w-auto`} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-            <label className="text-xs text-gray-500">To <DateInput  className={`${input} sm:!w-auto`} value={to} onChange={(e) => setTo(e.target.value)} /></label>
+            <label className="text-xs text-gray-500">From <DateInput  className={`${input} md:!w-auto`} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+            <label className="text-xs text-gray-500">To <DateInput  className={`${input} md:!w-auto`} value={to} onChange={(e) => setTo(e.target.value)} /></label>
           </div>
-        </details>
+        </div>
       </div>
 
       <div className="mt-4 grid gap-3 lg:grid-cols-2">

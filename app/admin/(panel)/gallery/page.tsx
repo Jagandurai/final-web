@@ -4,7 +4,7 @@ import Select from "@/src/components/admin/Select";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  api, attempt, button, card, danger, input, Modal, State, Tabs, useApi, ask } from "@/src/components/admin/ui";
+  api, attempt, button, card, danger, FilterToggle, input, Modal, State, Tabs, useApi, ask } from "@/src/components/admin/ui";
 import { ArrowDown, ArrowUp, Eye, EyeOff, LayoutGrid, List, Maximize2, SlidersHorizontal, Tag as TagIcon, Pencil, RotateCcw, Square, Trash2, X as Close } from "lucide-react";
 import { Banner } from "@/src/components/admin/charts";
 import { BulkMetadata } from "@/src/components/admin/AiMetadata";
@@ -41,6 +41,7 @@ export default function GalleryManagement() {
   const [tab, setTab] = useState("Images");
   const [view, setView] = useState("grid");
   const [sheet, setSheet] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({ q: "", category: "", tag: "", missing: "", status: "", sort: "newest" });
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -148,6 +149,7 @@ export default function GalleryManagement() {
   const badges = (image: Image) =>
     [image.published === false && "Draft", image.isFeatured && "Featured"].filter(Boolean).join(" · ");
 
+  const activeFilters = [filters.category, filters.tag, filters.missing, filters.status, filters.sort !== "newest" ? filters.sort : ""].filter(Boolean).length;
   return (
     <>
       {review.length > 0 && <BulkMetadata key={review.join()} ids={review} initialOpen onClose={() => setReview([])} onApplied={() => { reload(); lastChange.reload(); }} />}
@@ -161,7 +163,11 @@ export default function GalleryManagement() {
       {(tab === "Images" || deleted) && (
         <>
       <div className={`${card} mb-4 grid grid-cols-2 gap-3 md:grid-cols-6`}>
-        <input className={`${input} col-span-2`} placeholder="Search title, tag or reference" aria-label="Search images" value={filters.q} onChange={(e) => change({ q: e.target.value })} />
+        <div className="col-span-2 flex gap-2 md:col-span-2">
+          <input className={`${input} min-w-0 flex-1`} placeholder="Search title, tag or reference" aria-label="Search images" value={filters.q} onChange={(e) => change({ q: e.target.value })} />
+          <FilterToggle open={showFilters} onClick={() => setShowFilters((v) => !v)} active={activeFilters} controls="gallery-filters" />
+        </div>
+        <div id="gallery-filters" className={`col-span-2 grid-cols-2 gap-3 md:col-span-4 md:grid md:grid-cols-4 ${showFilters ? "grid" : "hidden"}`}>
         <Select className={input} aria-label="Category" value={filters.category} onChange={(e) => change({ category: e.target.value, tag: filters.tag === "none" ? "none" : "" })}>
           <option value="">All categories</option>
           <option value="none">Uncategorised</option>
@@ -189,6 +195,7 @@ export default function GalleryManagement() {
           <option value="oldest">Oldest</option>
           <option value="custom">Custom order</option>
         </Select>
+        </div>
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">

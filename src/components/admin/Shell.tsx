@@ -151,7 +151,7 @@ export default function Shell({ email, role, children }: { email: string; role: 
         </header>
 
         <main className={`px-4 pt-4 lg:px-8 lg:pb-10 lg:pt-7 ${form ? "pb-4" : "pb-28"}`}>
-          <div className="mx-auto max-w-[1280px]">{children}</div>
+          <div className="mx-auto min-w-0 max-w-[1280px]">{children}</div>
         </main>
       </div>
 
