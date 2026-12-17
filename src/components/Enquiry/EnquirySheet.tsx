@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/src/components/DateInput";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertCircle, CalendarDays, MessageSquareText, Send, User, X } from "lucide-react";
@@ -128,7 +129,7 @@ export default function EnquirySheet({ request, onClose }: { request: EnquiryReq
               <label htmlFor="enq-date" className={styles.label}>Event date</label>
               <div className={styles.field}>
                 <CalendarDays size={15} aria-hidden="true" />
-                <input id="enq-date" type="date" min={businessToday()} value={form.date ?? ""} onChange={set("date")} />
+                <DateInput id="enq-date"  min={businessToday()} value={form.date ?? ""} onChange={set("date")} />
               </div>
             </div>
           </div>

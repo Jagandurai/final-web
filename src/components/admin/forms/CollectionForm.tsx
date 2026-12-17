@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/src/components/DateInput";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Wizard from "@/src/components/admin/Wizard";
@@ -143,7 +144,7 @@ function Form({ collection, fromCategory }: { collection: Partial<Collection>; f
               </Field>
               {form.shareMessage && <button type="button" className="text-xs font-semibold text-purple-700 underline" onClick={() => set({ shareMessage: "" })}>Use the default message</button>}
               {preview}
-              <Field label="Expires on (optional)"><input type="date" className={input} value={form.expiresAt} onChange={(e) => set({ expiresAt: e.target.value })} /></Field>
+              <Field label="Expires on (optional)"><DateInput  className={input} value={form.expiresAt} onChange={(e) => set({ expiresAt: e.target.value })} /></Field>
               <Check label="Link is active" checked={form.active} onChange={(active) => set({ active })} />
             </>
           ),

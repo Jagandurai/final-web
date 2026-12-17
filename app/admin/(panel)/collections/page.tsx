@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/src/components/DateInput";
 import { useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { ArrowRight, Calendar, Copy, Eye, ExternalLink, ImagePlus, Images, MessageCircle, Pencil, Power, PowerOff, Plus, Trash2, X, CopyPlus, Check } from "lucide-react";
@@ -170,9 +171,9 @@ function Shared() {
           </div>
           <div className="flex items-center gap-2">
             <div className="grid min-w-0 flex-1 grid-cols-[1fr_auto_1fr] items-center gap-2 sm:flex-none sm:grid-cols-[11rem_auto_11rem]">
-              <input type="date" aria-label="Start date" title="Start date" className={`${input} min-w-0 !px-2.5`} value={from} max={to || undefined} onChange={(e) => { setFrom(e.target.value); setPreset("custom"); }} />
+              <DateInput  aria-label="Start date" title="Start date" className={`${input} min-w-0 !px-2.5`} value={from} max={to || undefined} onChange={(e) => { setFrom(e.target.value); setPreset("custom"); }} />
               <ArrowRight size={16} aria-hidden="true" className="text-[#8e44ad]" />
-              <input type="date" aria-label="End date" title="End date" className={`${input} min-w-0 !px-2.5`} value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setPreset("custom"); }} />
+              <DateInput  aria-label="End date" title="End date" className={`${input} min-w-0 !px-2.5`} value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setPreset("custom"); }} />
             </div>
             {filtered && <button type="button" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 transition hover:bg-rose-100" title="Clear dates" aria-label="Clear dates" onClick={() => apply("all")}><X size={16} aria-hidden="true" /></button>}
           </div>

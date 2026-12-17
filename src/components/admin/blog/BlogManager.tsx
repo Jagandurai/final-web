@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/src/components/DateInput";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ChevronDown, Copy, MoreHorizontal, ExternalLink, EyeOff, FilePlus2, MessageCircle, Pencil, Search, Send, Trash2 } from "lucide-react";
@@ -102,8 +103,8 @@ export default function BlogManager() {
               <option value="">All statuses</option>
               {STATUSES.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
             </select>
-            <label className="text-xs text-gray-500">From <input type="date" className={`${input} sm:!w-auto`} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-            <label className="text-xs text-gray-500">To <input type="date" className={`${input} sm:!w-auto`} value={to} onChange={(e) => setTo(e.target.value)} /></label>
+            <label className="text-xs text-gray-500">From <DateInput  className={`${input} sm:!w-auto`} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+            <label className="text-xs text-gray-500">To <DateInput  className={`${input} sm:!w-auto`} value={to} onChange={(e) => setTo(e.target.value)} /></label>
           </div>
         </details>
       </div>

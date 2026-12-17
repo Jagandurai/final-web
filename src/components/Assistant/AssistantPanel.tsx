@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/src/components/DateInput";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -449,7 +450,7 @@ export default function AssistantPanel({ info, open, onMinimise, onClose, previe
           {calendarOff ? (
             <label className="block text-sm font-semibold text-[#3d1a47]">
               Preferred date
-              <input type="date" min={businessToday()} defaultValue={data.date} onChange={(e) => chooseDate(e.target.value)} className={`mt-1.5 min-h-12 w-full rounded-xl border border-[#e9d5f1] px-3 text-base text-black ${focus}`} />
+              <DateInput  min={businessToday()} defaultValue={data.date} onChange={(e) => chooseDate(e.target.value)} className={`mt-1.5 min-h-12 w-full rounded-xl border border-[#e9d5f1] px-3 text-base text-black ${focus}`} />
             </label>
           ) : (
             <Calendar value={data.date} hideSlots onSelect={chooseDate} onDisabled={calendarDisabled} />

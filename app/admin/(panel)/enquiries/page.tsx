@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/src/components/DateInput";
 import Select from "@/src/components/admin/Select";
 
 import { useEffect, useState } from "react";
@@ -79,7 +80,7 @@ export default function EnquiriesPage() {
 
             {e.kind === "booking" && (
               <div className="grid gap-2 sm:grid-cols-2">
-                <input type="date" aria-label={`Date for ${e.name}`} className={input} defaultValue={e.eventDate} onBlur={(ev) => ev.target.value !== e.eventDate && save(e.id, { eventDate: ev.target.value })} />
+                <DateInput  aria-label={`Date for ${e.name}`} className={input} defaultValue={e.eventDate} onBlur={(ev) => ev.target.value !== e.eventDate && save(e.id, { eventDate: ev.target.value })} />
                 {slots.length > 0 && (
                   <Select aria-label={`Slot for ${e.name}`} className={input} value={e.slot ?? ""} onChange={(ev) => save(e.id, { slot: ev.target.value })}>
                     <option value="">No time slot</option>

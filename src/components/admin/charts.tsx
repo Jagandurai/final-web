@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/src/components/DateInput";
 import { useState, type ReactNode } from "react";
 import { BarChart3, type LucideIcon } from "lucide-react";
 import { card, Field, input, State, useApi } from "./ui";
@@ -127,10 +128,10 @@ export function Trend({ fixed, refresh = 0 }: { fixed?: { from: string; to: stri
         {!fixed && (
         <div className="grid grid-cols-2 gap-2 lg:w-80">
           <Field label="From">
-            <input type="date" className={input} max={today()} value={range.from} onChange={(e) => choose("from", e.target.value)} />
+            <DateInput  className={input} max={today()} value={range.from} onChange={(e) => choose("from", e.target.value)} />
           </Field>
           <Field label="To">
-            <input type="date" className={input} max={today()} value={range.to} onChange={(e) => choose("to", e.target.value)} />
+            <DateInput  className={input} max={today()} value={range.to} onChange={(e) => choose("to", e.target.value)} />
           </Field>
         </div>
         )}

@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/src/components/DateInput";
 import { useEffect, useState } from "react";
 import { Download, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "react-toastify";
@@ -168,8 +169,8 @@ export default function AnalyticsPage() {
     <>
       <Banner title="Analytics" text="How visitors use your gallery, for the dates you choose." />
       <div className={`${card} mb-6 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end`}>
-        <Field label="From"><input type="date" className={input} max={today()} value={range.from} onChange={(e) => choose("from", e.target.value)} /></Field>
-        <Field label="To"><input type="date" className={input} max={today()} value={range.to} onChange={(e) => choose("to", e.target.value)} /></Field>
+        <Field label="From"><DateInput  className={input} max={today()} value={range.from} onChange={(e) => choose("from", e.target.value)} /></Field>
+        <Field label="To"><DateInput  className={input} max={today()} value={range.to} onChange={(e) => choose("to", e.target.value)} /></Field>
         <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-auto sm:ml-auto">
           <button type="button" role="switch" aria-checked={live} onClick={() => setLive((v) => !v)} title={live ? "Updating automatically every 15 seconds. Tap to pause." : "Paused. Tap to update automatically."} className={`inline-flex h-11 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition active:scale-95 sm:h-10 ${live ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-gray-200 bg-gray-50 text-gray-500"}`}>
             <span className="relative flex h-2.5 w-2.5">

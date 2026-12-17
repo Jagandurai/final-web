@@ -403,5 +403,9 @@ $ease: cubic-bezier(0.22, 0.9, 0.25, 1);
 
   .chipRow.mainChips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .mainChips button { white-space: nowrap; gap: 4px; }
+  .tagPanel { padding: 14px 14px 4px; }
+  .tagPanel .chipRow { gap: 8px; margin-bottom: 10px; }
+  .tagPanel .chipRow > * { max-width: 100%; }
+  .tagPanel .chipRow button { padding: 11px 24px !important; font-size: 0.86rem !important; }
 }
 @media (max-width: 340px) { .controls .filterToggle svg:last-child { display: none; } }

@@ -98,7 +98,7 @@ export type PublicCategory = {
   dimension: string;
 };
 
-export type PublicTag = { name: string; slug: string; dimension: string };
+export type PublicTag = { name: string; slug: string; dimension: string; categories?: string[] };
 
 /** Today in India, where the business operates, as yyyy-mm-dd. */
 export const businessToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });

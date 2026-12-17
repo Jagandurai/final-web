@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/src/components/DateInput";
 import { useEffect, useState } from "react";
 import Calendar from "@/src/components/Availability/Calendar";
 import { api, attempt, button, card, Check, Field, input, primary, State, useApi } from "@/src/components/admin/ui";
@@ -63,8 +64,8 @@ export default function AvailabilityTab() {
             const change = (patch: Partial<typeof range>) => set({ blocked: rules.blocked.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
             return (
               <div key={i} className="mb-2 flex flex-wrap items-center gap-2">
-                <input type="date" aria-label="Blocked from" className={`${input} !w-auto`} value={range.from} onChange={(e) => change({ from: e.target.value })} />
-                <input type="date" aria-label="Blocked to" className={`${input} !w-auto`} value={range.to} onChange={(e) => change({ to: e.target.value })} />
+                <DateInput  aria-label="Blocked from" className={`${input} !w-auto`} value={range.from} onChange={(e) => change({ from: e.target.value })} />
+                <DateInput  aria-label="Blocked to" className={`${input} !w-auto`} value={range.to} onChange={(e) => change({ to: e.target.value })} />
                 <input placeholder="Note" aria-label="Note" className={`${input} !w-28`} value={range.note} onChange={(e) => change({ note: e.target.value })} />
                 <button type="button" className={button} onClick={() => set({ blocked: rules.blocked.filter((_, j) => j !== i) })}>Remove</button>
               </div>

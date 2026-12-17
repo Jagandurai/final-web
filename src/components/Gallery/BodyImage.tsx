@@ -76,7 +76,7 @@ export default function BodyImage({
   albums?: AlbumCard[];
   transformations?: PublicTransformation[];
   /** The unfiltered first page, rendered by the server. */
-  initial?: { data: GalleryImage[]; total: number; hasMore: boolean };
+  initial?: { data: GalleryImage[]; total: number; hasMore: boolean; seed?: string };
 }) {
   // The context lives in a .jsx file, so its shape is declared here.
   const { isLoggedIn } = useAuth() as unknown as { isLoggedIn: boolean };
@@ -90,6 +90,7 @@ export default function BodyImage({
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [sort, setSort] = useState("latest");
+  const seed = useRef(initial?.seed ?? Math.random().toString(36).slice(2, 10));
   const [liked, setLiked] = useState(false);
   const [showTags, setShowTags] = useState(false);
   // Phones only: the less used controls stay folded until asked for.
@@ -101,7 +102,7 @@ export default function BodyImage({
   const [hasMore, setHasMore] = useState(initial?.hasMore ?? false);
   const [loading, setLoading] = useState(!initial);
   // The address of what the server already rendered; cleared once anything else is asked for.
-  const initialKey = useRef(initial ? new URLSearchParams({ sort: "latest", ...(category && { category: category.slug }) }).toString() : null);
+  const initialKey = useRef(initial ? new URLSearchParams({ sort: "latest", ...(category && { category: category.slug }), ...(initial.seed && { seed: initial.seed }) }).toString() : null);
   const [columns, setColumns] = useState(4);
 
   const [enquiry, setEnquiry] = useState<EnquiryRequest | null>(null);
@@ -257,7 +258,7 @@ export default function BodyImage({
         if (current !== request.current) return;
         const data: GalleryImage[] = body.data;
         setImages((previous) => {
-          if (next === 1) return settings.gallery.shuffle && sort === "latest" ? shuffleUnpinned(data) : data;
+          if (next === 1) return data;
           const seen = new Set(previous.map((i) => i.id));
           return [...previous, ...data.filter((i) => !seen.has(i.id))];
         });
@@ -271,7 +272,7 @@ export default function BodyImage({
         if (current === request.current) setLoading(false);
       }
     },
-    [query, settings.gallery.shuffle, sort],
+    [query],
   );
 
   useEffect(() => {
@@ -426,6 +427,9 @@ export default function BodyImage({
   const mains = categories.filter((c) => c.parent === (category?.id ?? null));
   const openParents = categories.filter((c) => picked.includes(c.slug) || categories.some((s) => s.parent === c.id && picked.includes(s.slug)));
   const subs = categories.filter((c) => openParents.some((p) => p.id === c.parent && p.parent === (category?.id ?? null)));
+  const rootId = (id: string) => { let c = categories.find((x) => x.id === id); while (c?.parent) c = categories.find((x) => x.id === c!.parent); return c?.id; };
+  const pickedRoots = new Set(picked.flatMap((slug) => { const c = categories.find((x) => x.slug === slug); return c ? [rootId(c.id)] : []; }));
+  const shownTags = pickedRoots.size === 0 ? tags : tags.filter((t) => !t.categories?.length || t.categories.some((id) => pickedRoots.has(rootId(id))) || pickedTags.includes(t.slug));
   const useTiles = !category && mains.filter((c) => c.cover).length >= 3;
   const filtered = picked.length > 0 || pickedTags.length > 0 || Boolean(q) || liked;
   const clear = () => {
@@ -484,8 +488,8 @@ export default function BodyImage({
           <div className={`${styles.sortWrapper} ${showcase.sort}`}>
             <SlidersHorizontal size={14} className={styles.sortIcon} />
             <select value={sort} onChange={(e) => setSort(e.target.value)} className={styles.sortSelect} aria-label="Sort images">
-              <option value="latest">Latest</option>
-              <option value="oldest">Oldest</option>
+              <option value="latest">Mixed</option>
+              <option value="oldest">Oldest first</option>
             </select>
           </div>
           <Link href="/favourites" className={`${showcase.lookbook} ${favorites?.length ? showcase.lookbookOn : ""}`} aria-label={`Favourites, ${favorites?.length ?? 0} saved`}>
@@ -520,12 +524,12 @@ export default function BodyImage({
           </div>
         )}
 
-        {showTags && tags.length > 0 && (
+        {showTags && shownTags.length > 0 && (
           <div className={showcase.tagPanel}>
-            {[...new Set(tags.map((t) => t.dimension || ""))].map((dimension) => (
+            {[...new Set(shownTags.map((t) => t.dimension || ""))].map((dimension) => (
               <div key={dimension || "other"} className={showcase.chipRow}>
                 <span className={showcase.rowLabel}>{dimension || "Tags"}</span>
-                {tags.filter((t) => (t.dimension || "") === dimension).map((t) => (
+                {shownTags.filter((t) => (t.dimension || "") === dimension).map((t) => (
                   <button key={t.slug} type="button" aria-pressed={pickedTags.includes(t.slug)} className={`${chip} ${pickedTags.includes(t.slug) ? styles.active : ""}`} onClick={() => setPickedTags(toggled(pickedTags, t.slug))}>
                     {t.name}
                   </button>

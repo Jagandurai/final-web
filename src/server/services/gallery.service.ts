@@ -137,13 +137,29 @@ export async function listImages(query: URLSearchParams) {
   const createdAt = query.get("sort") === "oldest" ? 1 : -1;
   const sort = { isPinned: -1, pinnedAt: -1, isFeatured: -1, order: 1, createdAt } as const;
 
+  const seed = query.get("seed");
   const total = await Image.countDocuments(filter);
   const pages = Math.ceil(total / limit);
-  const data = await Image.find(filter)
-    .select(PUBLIC_FIELDS)
-    .sort(sort)
-    .skip((page - 1) * limit)
-    .limit(limit);
+  let data;
+  if (seed) {
+    /* A fixed random order per seed: the same seed gives the same sequence on every page, so new uploads never shuffle what was already seen. */
+    const hash = (id: string) => { let h = 2166136261; for (const ch of seed + id) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+    const rows = await Image.find(filter).select("_id isPinned").lean();
+    const ids = rows
+      .map((r) => ({ id: String(r._id), pin: r.isPinned ? 0 : 1, h: hash(String(r._id)) }))
+      .sort((a, b) => a.pin - b.pin || a.h - b.h || (a.id < b.id ? -1 : 1))
+      .slice((page - 1) * limit, page * limit)
+      .map((r) => r.id);
+    const found = await Image.find({ _id: { $in: ids } }).select(PUBLIC_FIELDS);
+    const byId = new Map(found.map((d) => [String(d._id), d]));
+    data = ids.flatMap((id) => byId.get(id) ?? []);
+  } else {
+    data = await Image.find(filter)
+      .select(PUBLIC_FIELDS)
+      .sort(sort)
+      .skip((page - 1) * limit)
+      .limit(limit);
+  }
 
   return {
     data,
