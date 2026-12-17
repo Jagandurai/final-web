@@ -76,28 +76,27 @@ function Card({ row, onChange, compact }: { row: Row; onChange: (patch: Partial<
   const label = "flex items-center gap-2 text-sm font-semibold text-gray-900";
   const box = "h-5 w-5 shrink-0 accent-purple-700";
   return (
-    <div className={`grid gap-4 rounded-2xl border border-[#e4dcea] bg-white p-3 font-sans text-sm text-gray-900 shadow-sm sm:p-4 ${compact ? "" : "md:grid-cols-[13rem_minmax(0,1fr)]"}`}>
-      <div className="flex items-start justify-center rounded-xl bg-[#f6f2f9] p-2">
-        <img src={thumb(s.url, 700)} alt="Photograph being described" className="max-h-72 w-auto max-w-full rounded-lg object-contain md:max-h-96" />
+    <div className={`grid gap-3 rounded-2xl border border-[#e4dcea] bg-white p-3 font-sans text-sm text-gray-900 shadow-sm ${compact ? "" : "sm:grid-cols-[9rem_minmax(0,1fr)]"}`}>
+      <div className="flex items-start justify-center rounded-xl bg-[#f6f2f9] p-1.5">
+        <img src={thumb(s.url, 500)} alt="Photograph being described" className="max-h-44 w-auto max-w-full rounded-lg object-contain sm:max-h-56" />
       </div>
       <div className="min-w-0 space-y-3">
-        <p className="rounded-lg bg-[#f6f2f9] px-3 py-2 text-xs text-gray-700">{SOURCE[s.source]}</p>
+        {s.source !== "vision" && <p className="rounded-lg bg-[#f6f2f9] px-3 py-2 text-xs text-gray-700">{SOURCE[s.source]}</p>}
         {s.notes && <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">Please confirm: {s.notes}</p>}
         {KEYS.filter((k) => s.suggested[k] !== undefined).map((k) => (
           <div key={k} className="space-y-1.5">
             <label className={label}>
               <input type="checkbox" className={box} checked={Boolean(row.use[k])} onChange={(e) => onChange({ use: { ...row.use, [k]: e.target.checked } })} />
-              Use {LABEL[k]}
-              {s.current[k].trim() && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">replaces existing</span>}
+              {LABEL[k]}
+              {s.current[k].trim() && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">replaces existing</span>}
             </label>
             {s.current[k].trim() && <p className="break-words text-xs text-gray-600">Current: “{s.current[k]}”</p>}
-            <textarea aria-label={LABEL[k]} className={`${input} resize-y leading-snug`} rows={k === "description" ? 4 : k === "alt" ? 3 : 2} value={row.edit[k] ?? ""} onChange={(e) => onChange({ edit: { ...row.edit, [k]: e.target.value } })} />
-            {k !== "description" && <p className="text-xs text-gray-600">{(row.edit[k] ?? "").length} characters{k === "alt" ? " · about 125 or fewer reads best" : " · about 30–60 reads best"}</p>}
+            <textarea aria-label={LABEL[k]} className={`${input} resize-y leading-snug`} rows={k === "description" ? 3 : 2} value={row.edit[k] ?? ""} onChange={(e) => onChange({ edit: { ...row.edit, [k]: e.target.value } })} />
           </div>
         ))}
         {(s.categories.length > 0 || s.tags.length > 0) && (
           <div className="space-y-1.5">
-            <p className="text-sm font-semibold text-gray-900">Suggested additions <span className="text-xs font-normal text-gray-600">(nothing is added unless ticked)</span></p>
+            <p className="text-sm font-semibold text-gray-900">Categories and tags <span className="text-xs font-normal text-gray-600">(tick to add)</span></p>
             <div className="flex flex-wrap gap-2">
               {s.categories.map((c) => (
                 <label key={c.id} className="flex items-center gap-2 rounded-full border border-gray-400 bg-white px-3 py-1.5 text-xs font-medium text-gray-900">
@@ -259,6 +258,7 @@ export function BulkMetadata({ ids, initialOpen, onApplied, onClose }: { ids: st
   };
 
   const finished = list.filter((r) => r.state === "ok");
+  const started = running || finished.length > 0 || count("failed") > 0 || count("skipped") > 0;
   const picked = finished.filter((r) => KEYS.some((k) => r.use[k] && r.edit[k]?.trim()) || r.cats.length || r.tags.length);
   const save = async () => {
     const replaces = overwrite && picked.some((r) => KEYS.some((k) => r.use[k] && r.s!.current[k].trim()));
@@ -276,50 +276,41 @@ export function BulkMetadata({ ids, initialOpen, onApplied, onClose }: { ids: st
   return (
     <>
       {!initialOpen && (
-        <button type="button" className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#7b1fa2] to-[#d81b60] px-4 text-sm font-bold text-white shadow-md transition hover:brightness-110 active:scale-95 sm:w-auto" onClick={() => setOpen(true)}>
+        <button type="button" className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#d9c3ea] bg-white px-4 text-sm font-semibold text-[#6a1b9a] transition hover:bg-[#faf6fd] active:scale-95 sm:w-auto" onClick={() => setOpen(true)}>
           <Sparkles size={16} aria-hidden="true" /> Generate details
         </button>
       )}
       {open && createPortal(
         <Modal title={`Generate details for ${ids.length} photograph${ids.length === 1 ? "" : "s"}`} onClose={close}>
-          <div className="space-y-4 pb-1">
-            <div className="flex gap-3 rounded-2xl border border-[#eadcf5] bg-[#faf6fd] p-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#7b1fa2] to-[#d81b60] text-white"><Sparkles size={18} aria-hidden="true" /></span>
-              <p className="text-sm leading-relaxed text-gray-700">
-                The AI looks at each photograph and proposes a title, description, ALT text and categories or tags. Only photographs with missing text are processed. <strong className="text-[#2b0a3d]">Nothing is saved until you approve it.</strong>
-              </p>
-            </div>
+          <div className="space-y-3 pb-1">
+            <p className="flex items-start gap-2 text-sm leading-relaxed text-gray-600">
+              <Sparkles size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-[#8e44ad]" />
+              <span>The AI writes a title, description, ALT text and tags for photographs with missing text. <strong className="text-[#2b0a3d]">Nothing is saved until you approve it.</strong></span>
+            </p>
 
-            <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border border-[#e4dcea] bg-white px-3 text-sm font-medium text-gray-800">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-[#e4dcea] bg-white px-3 text-sm font-medium text-gray-800">
               <input type="checkbox" className="h-5 w-5 shrink-0 accent-purple-700" checked={overwrite} disabled={running} onChange={async (e) => {
                 if (e.target.checked && !(await ask("Photographs that already have text will also be analysed, and replacements shown. Nothing changes until you approve each one.", "Continue"))) return;
                 setOverwrite(e.target.checked);
                 setRows({});
               }} />
-              Also propose replacements for existing text
+              Also replace existing text
             </label>
 
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {([
-                ["Ready", finished.length, "bg-emerald-50 text-emerald-700", CheckCircle2],
-                ["To do", count("waiting") + count("paused"), "bg-[#f3e8fb] text-[#4a1063]", Loader2],
-                ["Skipped", count("skipped"), "bg-gray-100 text-gray-600", SkipForward],
-                ["Failed", count("failed"), "bg-rose-50 text-rose-600", AlertCircle],
-              ] as const).map(([name, n, tone, Icon]) => (
-                <div key={name} className={`flex items-center gap-2 rounded-xl px-3 py-2 ${tone}`}>
-                  <Icon size={16} aria-hidden="true" className="shrink-0" />
-                  <span className="text-lg font-extrabold leading-none">{n}</span>
-                  <span className="truncate text-xs font-semibold">{name}</span>
+            {started && (
+              <div>
+                <div className="mb-2 flex flex-wrap gap-1.5 text-xs font-semibold">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700"><CheckCircle2 size={13} aria-hidden="true" />{finished.length} ready</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#f3e8fb] px-2.5 py-1 text-[#4a1063]"><Loader2 size={13} aria-hidden="true" />{count("waiting") + count("paused") + count("working")} to do</span>
+                  {count("skipped") > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 text-gray-600"><SkipForward size={13} aria-hidden="true" />{count("skipped")} skipped</span>}
+                  {count("failed") > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-rose-600"><AlertCircle size={13} aria-hidden="true" />{count("failed")} failed</span>}
                 </div>
-              ))}
-            </div>
-
-            <div>
-              <div className="h-2.5 overflow-hidden rounded-full bg-[#eadcf5]" role="progressbar" aria-valuemin={0} aria-valuemax={ids.length} aria-valuenow={ids.length - count("waiting") - count("paused") - count("working")}>
-                <div className="h-full rounded-full bg-gradient-to-r from-[#7b1fa2] to-[#d81b60] transition-all duration-500" style={{ width: `${((ids.length - count("waiting") - count("paused") - count("working")) / Math.max(1, ids.length)) * 100}%` }} />
+                <div className="h-2 overflow-hidden rounded-full bg-[#eadcf5]" role="progressbar" aria-valuemin={0} aria-valuemax={ids.length} aria-valuenow={ids.length - count("waiting") - count("paused") - count("working")}>
+                  <div className="h-full rounded-full bg-gradient-to-r from-[#7b1fa2] to-[#d81b60] transition-all duration-500" style={{ width: `${((ids.length - count("waiting") - count("paused") - count("working")) / Math.max(1, ids.length)) * 100}%` }} />
+                </div>
+                {(running || wait > 0) && <p className="mt-1.5 text-xs text-gray-500" aria-live="polite">{wait ? `Waiting ${wait}s for the AI service…` : "Working…"}</p>}
               </div>
-              <p className="mt-1.5 text-xs text-gray-500" aria-live="polite">{running ? (wait ? `Waiting ${wait}s for the AI service…` : "Working…") : "Ready when you are."}</p>
-            </div>
+            )}
 
             <div className="flex flex-col gap-2 sm:flex-row">
               {running ? (

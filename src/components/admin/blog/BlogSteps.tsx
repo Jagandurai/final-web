@@ -22,8 +22,8 @@ type SetSeo = (change: Partial<BlogSeo>) => void;
 export function IdeaStep({ draft, set }: { draft: BlogDraft; set: SetDraft }) {
   return (
     <>
-      <Field label="Blog idea or topic" hint="Only this is required. Example: Skin care before wedding">
-        <textarea className={input} rows={2} value={draft.idea} onChange={(e) => set({ idea: e.target.value })} placeholder="e.g. Bridal makeup preparation" maxLength={500} />
+      <Field label="Blog idea or topic" required hint="Only this is required. Example: Skin care before wedding">
+        <textarea className={input} rows={2} value={draft.idea} onChange={(e) => set({ idea: e.target.value })} maxLength={500} />
       </Field>
       <Field label="Extra instructions (optional)" hint="Anything the writer should include or avoid.">
         <textarea className={input} rows={2} value={draft.instructions} onChange={(e) => set({ instructions: e.target.value })} maxLength={1500} />
@@ -108,7 +108,7 @@ export function ContentStep({ draft, set, editor, busy, setBusy, ctx }: { draft:
         {edited && <span className="text-xs font-semibold text-amber-700">You have edited this article. Nothing is replaced without asking you.</span>}
       </div>
 
-      <Field label="Title"><input className={input} value={draft.title} onChange={(e) => set({ title: e.target.value })} maxLength={200} /></Field>
+      <Field label="Title" required><input className={input} value={draft.title} onChange={(e) => set({ title: e.target.value })} maxLength={200} /></Field>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Web address (URL slug)" hint={blogUrl(draft.slug)}>
           <input className={input} value={draft.slug} onChange={(e) => set({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-") })} onBlur={() => set({ slug: blogSlug(draft.slug) })} />
@@ -241,7 +241,7 @@ export function ImagesStep({ draft, set, setSeo, busy, setBusy }: { draft: BlogD
           </Field>
           {purpose === "article" && (
             <Field label="Article section">
-              <input className={input} placeholder="e.g. Choosing a bridal look" value={section} onChange={(e) => setSection(e.target.value)} />
+              <input className={input} value={section} onChange={(e) => setSection(e.target.value)} />
             </Field>
           )}
         </div>

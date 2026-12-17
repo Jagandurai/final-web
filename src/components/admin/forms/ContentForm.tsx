@@ -19,9 +19,9 @@ const ENTRY_FIELDS = { services: ["title", "description", "videoUrl"], testimoni
 const photo = (value: string) => value && <img src={photoSrc(value, 200)} alt="" className="h-16 w-16 rounded-xl object-cover" />;
 const short = (value: string) => value && <span className="line-clamp-3 whitespace-pre-line">{value}</span>;
 
-function Text({ label, value, onChange, rows, hint }: { label: string; value: string; onChange: (v: string) => void; rows?: number; hint?: string }) {
+function Text({ label, value, onChange, rows, hint, required }: { label: string; value: string; onChange: (v: string) => void; rows?: number; hint?: string; required?: boolean }) {
   return (
-    <Field label={label} hint={hint}>
+    <Field label={label} hint={hint} required={required}>
       {rows ? (
         <textarea className={input} rows={rows} value={value} onChange={(e) => onChange(e.target.value)} />
       ) : (
@@ -98,7 +98,7 @@ function Editor({ form, settings }: { form: ContentFormKey; settings: SiteSettin
                   <PhotoInput value={item[key]} onChange={(v) => change({ [key]: v })} label="Photo" />
                 </Field>
               ) : (
-                <Text key={key} label={label} rows={kind === "long" ? 4 : undefined} value={item[key]} onChange={(v) => change({ [key]: v })} />
+                <Text key={key} label={label} required={key === required} rows={kind === "long" ? 4 : undefined} value={item[key]} onChange={(v) => change({ [key]: v })} />
               ),
             )
           }
@@ -175,7 +175,7 @@ function Editor({ form, settings }: { form: ContentFormKey; settings: SiteSettin
         title: "Title",
         validate: () => (doc.title.trim() ? "" : "Give the page a title."),
         summary: [["Page title", doc.title]],
-        content: <Text label="Page title" value={doc.title} onChange={(title) => set({ title })} />,
+        content: <Text label="Page title" required value={doc.title} onChange={(title) => set({ title })} />,
       },
       {
         title: "Wording",

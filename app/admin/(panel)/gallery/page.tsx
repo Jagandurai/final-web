@@ -1,11 +1,12 @@
 "use client";
 
 import Select from "@/src/components/admin/Select";
+import { toast } from "react-toastify";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   api, attempt, button, card, danger, FilterToggle, input, Modal, State, Tabs, useApi, ask } from "@/src/components/admin/ui";
-import { ArrowDown, ArrowUp, Eye, EyeOff, LayoutGrid, List, Maximize2, SlidersHorizontal, Tag as TagIcon, Pencil, RotateCcw, Square, Trash2, X as Close } from "lucide-react";
+import { ArrowDown, ArrowUp, Redo2, Undo2, Eye, EyeOff, LayoutGrid, List, Maximize2, Search, SlidersHorizontal, Tag as TagIcon, Pencil, RotateCcw, Square, Trash2, X as Close } from "lucide-react";
 import { Banner } from "@/src/components/admin/charts";
 import { BulkMetadata } from "@/src/components/admin/AiMetadata";
 import BulkOrganise, { type TagRow } from "@/src/components/admin/BulkOrganise";
@@ -60,6 +61,24 @@ export default function GalleryManagement() {
     const categoryList = useApi<Category[]>("categories");
   const tagList = useApi<TagRow[]>("tags");
   const lastChange = useApi<{ id: string; count: number } | null>("images/undo");
+  const lastUndone = useApi<{ id: string; count: number } | null>("images/redo");
+  const reloadChange = lastChange.reload;
+  const reloadUndone = lastUndone.reload;
+  const refreshHistory = useCallback(() => { reloadChange(); reloadUndone(); }, [reloadChange, reloadUndone]);
+  // Keep the Undo and Redo numbers current without a page refresh: whenever the photo list reloads,
+  // when the tab is focused again, and every 15 seconds (another admin may have made a change).
+  useEffect(() => { refreshHistory(); }, [data, refreshHistory]);
+  useEffect(() => {
+    const refresh = () => document.visibilityState === "visible" && refreshHistory();
+    const timer = setInterval(refresh, 15000);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [refreshHistory]);
   const images = data?.images ?? [];
   const categories = categoryList.data ?? [];
   const tags = tagList.data ?? [];
@@ -76,11 +95,6 @@ export default function GalleryManagement() {
   const [tagging, setTagging] = useState(false);
   const edited = useRef(false);
   const open = (index: number, withTags = false) => { setTagging(withTags); setLarge(index); };
-  // Addresses of photographs seen so far, so a review can show a selection spanning pages.
-  const [seen, setSeen] = useState(new Map<string, string>());
-  useEffect(() => {
-    if (data) setSeen((known) => new Map([...known, ...data.images.map((i) => [i.id, i.image_url] as const)]));
-  }, [data]);
 
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get("tab");
@@ -118,10 +132,23 @@ export default function GalleryManagement() {
   };
   const bulk = async (action: string, value?: string, confirm?: string) => {
     if (confirm && !(await ask(confirm))) return;
-    const ok = await attempt(() => api("images/bulk", "POST", { ids: [...selected], action, value }), "Done");
+    const ids = [...selected];
+    const ok = await attempt(() => api("images/bulk", "POST", { ids, action, value }), action === "delete" ? undefined : "Done");
     if (ok) {
       setSelected(new Set());
       reload();
+      // A deletion only moves photographs to the recycle bin, so it can be taken back straight away.
+      if (action === "delete") {
+        toast.success(
+          ({ closeToast }) => (
+            <span className="flex items-center gap-3">
+              Moved {ids.length} photograph{ids.length === 1 ? "" : "s"} to the recycle bin
+              <button type="button" className="rounded-lg bg-[#f3e8fb] px-3 py-1 text-sm font-bold text-[#4a1063]" onClick={async () => { closeToast?.(); if (await attempt(() => api("images/bulk", "POST", { ids, action: "restore" }), "Restored")) reload(); }}>Undo</button>
+            </span>
+          ),
+          { autoClose: 10000 },
+        );
+      }
     }
   };
   const selectAll = () => attempt(async () => setSelected(new Set((await api<{ ids: string[] }>(`images?${query}&idsOnly=1`)).ids)));
@@ -152,7 +179,7 @@ export default function GalleryManagement() {
   const activeFilters = [filters.category, filters.tag, filters.missing, filters.status, filters.sort !== "newest" ? filters.sort : ""].filter(Boolean).length;
   return (
     <>
-      {review.length > 0 && <BulkMetadata key={review.join()} ids={review} initialOpen onClose={() => setReview([])} onApplied={() => { reload(); lastChange.reload(); }} />}
+      {review.length > 0 && <BulkMetadata key={review.join()} ids={review} initialOpen onClose={() => setReview([])} onApplied={() => { reload(); refreshHistory(); }} />}
       <Banner title="Gallery Management" text="Upload, organise and publish your photographs.">
         <Link className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white px-5 text-sm font-bold text-[#4a1063] shadow-md hover:bg-[#f6eefb]" href="/admin/gallery/upload">Upload images</Link>
       </Banner>
@@ -162,12 +189,15 @@ export default function GalleryManagement() {
       {tab === "Before & After" && <TransformationsTab />}
       {(tab === "Images" || deleted) && (
         <>
-      <div className={`${card} mb-4 grid grid-cols-2 gap-3 md:grid-cols-6`}>
-        <div className="col-span-2 flex gap-2 md:col-span-2">
-          <input className={`${input} min-w-0 flex-1`} placeholder="Search title, tag or reference" aria-label="Search images" value={filters.q} onChange={(e) => change({ q: e.target.value })} />
+      <div className={`${card} mb-4 space-y-3`}>
+        <div className="flex gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8e44ad]" />
+            <input className={`${input} !pl-10`} placeholder="Search title, tag or reference" aria-label="Search images" value={filters.q} onChange={(e) => change({ q: e.target.value })} />
+          </div>
           <FilterToggle open={showFilters} onClick={() => setShowFilters((v) => !v)} active={activeFilters} controls="gallery-filters" />
         </div>
-        <div id="gallery-filters" className={`col-span-2 grid-cols-2 gap-3 md:col-span-4 md:grid md:grid-cols-4 ${showFilters ? "grid" : "hidden"}`}>
+        <div id="gallery-filters" className={`grid-cols-2 gap-3 md:grid-cols-5 ${showFilters ? "grid" : "hidden"}`}>
         <Select className={input} aria-label="Category" value={filters.category} onChange={(e) => change({ category: e.target.value, tag: filters.tag === "none" ? "none" : "" })}>
           <option value="">All categories</option>
           <option value="none">Uncategorised</option>
@@ -209,21 +239,40 @@ export default function GalleryManagement() {
             </button>
           ))}
         </div>
-        {lastChange.data && !deleted && (
-          <button
-            type="button"
-            className={button}
-            onClick={async () => {
-              const { id, count } = lastChange.data!;
-              if (!(await ask(`Undo the last bulk change on ${count} photograph(s)?`, "Undo"))) return;
-              if (await attempt(() => api(`images/undo/${id}`, "POST", {}), "Undone")) {
-                reload();
-                lastChange.reload();
-              }
-            }}
-          >
-            Undo last bulk change ({lastChange.data.count})
-          </button>
+        {!deleted && (lastChange.data || lastUndone.data) && (
+          <div role="group" aria-label="Undo and redo bulk changes" className="inline-flex rounded-xl border border-[#e4dcea] bg-white p-1 shadow-sm">
+            <button
+              type="button"
+              disabled={!lastChange.data}
+              title={lastChange.data ? `Undo last bulk change (${lastChange.data.count} photo${lastChange.data.count === 1 ? "" : "s"})` : "Nothing to undo"}
+              aria-label="Undo last bulk change"
+              className="flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-[#6a1b9a] transition hover:bg-[#f3e8fb] disabled:opacity-35 disabled:hover:bg-transparent"
+              onClick={async () => {
+                const { id, count } = lastChange.data!;
+                if (!(await ask(`Undo the last bulk change on ${count} photograph(s)?`, "Undo"))) return;
+                if (await attempt(() => api(`images/undo/${id}`, "POST", {}), "Undone")) { reload(); refreshHistory(); }
+              }}
+            >
+              <Undo2 size={17} aria-hidden="true" />Undo
+              {lastChange.data && <span className="rounded-full bg-[#eadcf5] px-1.5 text-[11px] font-bold text-[#4a1063]">{lastChange.data.count}</span>}
+            </button>
+            <span aria-hidden="true" className="mx-1 my-1.5 w-px bg-[#e4dcea]" />
+            <button
+              type="button"
+              disabled={!lastUndone.data}
+              title={lastUndone.data ? `Redo (${lastUndone.data.count} photo${lastUndone.data.count === 1 ? "" : "s"})` : "Nothing to redo"}
+              aria-label="Redo the change you undid"
+              className="flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-[#6a1b9a] transition hover:bg-[#f3e8fb] disabled:opacity-35 disabled:hover:bg-transparent"
+              onClick={async () => {
+                const { id, count } = lastUndone.data!;
+                if (!(await ask(`Redo the change on ${count} photograph(s)?`, "Redo"))) return;
+                if (await attempt(() => api(`images/redo/${id}`, "POST", {}), "Redone")) { reload(); refreshHistory(); }
+              }}
+            >
+              <Redo2 size={17} aria-hidden="true" />Redo
+              {lastUndone.data && <span className="rounded-full bg-[#eadcf5] px-1.5 text-[11px] font-bold text-[#4a1063]">{lastUndone.data.count}</span>}
+            </button>
+          </div>
         )}
         {reorderable && <span className="text-xs text-gray-500">Drag images or use ↑ ↓. Turn off “Shuffle” in Settings to show this order to customers.</span>}
       </div>
@@ -249,7 +298,6 @@ export default function GalleryManagement() {
           <div className="space-y-4 pb-3">
             <BulkOrganise
               ids={[...selected]}
-              urls={[...selected].flatMap((id) => seen.get(id) ?? [])}
               categories={categories}
               tags={tags}
               onCreated={() => {
@@ -260,14 +308,14 @@ export default function GalleryManagement() {
                 setSelected(new Set());
                 setSheet(false);
                 reload();
-                lastChange.reload();
+                refreshHistory();
               }}
             />
-            <div className="grid grid-cols-2 gap-2 border-t border-[#f1e8f7] pt-4">
-              <div className="col-span-2"><BulkMetadata ids={[...selected]} onApplied={() => { setSelected(new Set()); setSheet(false); reload(); lastChange.reload(); }} /></div>
-              <button type="button" className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition active:scale-95 bg-emerald-50 text-emerald-700 hover:bg-emerald-100`} onClick={() => bulk("publish")}><Eye size={16} aria-hidden="true" />Publish</button>
-              <button type="button" className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition active:scale-95 bg-amber-50 text-amber-800 hover:bg-amber-100`} onClick={() => bulk("unpublish")}><EyeOff size={16} aria-hidden="true" />Unpublish</button>
-              <button type="button" className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition active:scale-95 col-span-2 bg-rose-50 text-rose-600 hover:bg-rose-100`} onClick={() => bulk("delete", undefined, `Move ${selected.size} image(s) to the recycle bin?`)}><Trash2 size={16} aria-hidden="true" />Delete</button>
+            <div className="grid grid-cols-3 gap-2 border-t border-[#f1e8f7] pt-4">
+              <div className="col-span-3"><BulkMetadata ids={[...selected]} onApplied={() => { setSelected(new Set()); setSheet(false); reload(); refreshHistory(); }} /></div>
+              <button type="button" className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold transition active:scale-95 bg-emerald-50 text-emerald-700 hover:bg-emerald-100`} onClick={() => bulk("publish")}><Eye size={16} aria-hidden="true" />Publish</button>
+              <button type="button" className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold transition active:scale-95 bg-amber-50 text-amber-800 hover:bg-amber-100`} onClick={() => bulk("unpublish")}><EyeOff size={16} aria-hidden="true" />Unpublish</button>
+              <button type="button" className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold transition active:scale-95 bg-rose-50 text-rose-600 hover:bg-rose-100`} onClick={() => bulk("delete", undefined, `Move ${selected.size} image(s) to the recycle bin?`)}><Trash2 size={16} aria-hidden="true" />Delete</button>
             </div>
           </div>
         </Modal>

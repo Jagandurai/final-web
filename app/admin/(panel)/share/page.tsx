@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "react-toastify";
-import { Copy, CopyPlus, Eye, Images, LayoutGrid, Layers, Pencil, Plus, Power, PowerOff, Search, Share2, Sparkles, Trash2 } from "lucide-react";
+import { Copy, CopyPlus, Eye, Images, LayoutGrid, Layers, Pencil, Plus, Power, PowerOff, Search, Share2, Trash2 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
-import { api, ask, attempt, card, input, State, useApi } from "@/src/components/admin/ui";
+import { api, ask, attempt, input, State, useApi } from "@/src/components/admin/ui";
 import { Banner } from "@/src/components/admin/charts";
 import { shareNative } from "@/src/components/admin/CollectionParts";
 import { buildMessage, thumb, whatsappLink } from "@/src/lib/shared";
@@ -22,21 +22,10 @@ const statusStyle = { active: "bg-emerald-500 text-white", inactive: "bg-gray-70
 const statusLabel = { active: "Active", inactive: "Switched off", expired: "Expired" };
 const FILTERS: [string, string][] = [["", "All"], ["active", "Active"], ["inactive", "Switched off"], ["expired", "Expired"]];
 
-const iconBtn = "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#eadcf5] bg-[#faf6fd] text-[#6a1b9a] transition hover:bg-[#6a1b9a] hover:text-white active:scale-95";
-const waBtn = "inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1fa855] to-[#0f8a43] px-3 text-sm font-extrabold text-white shadow-md shadow-green-900/25 ring-1 ring-inset ring-white/20 transition hover:brightness-110 active:scale-95";
+const iconBtn = "inline-flex h-10 min-w-0 flex-1 shrink-0 items-center justify-center rounded-xl border border-[#eadcf5] bg-[#faf6fd] text-[#6a1b9a] transition hover:bg-[#6a1b9a] hover:text-white active:scale-95";
+const waBtn = "inline-flex h-10 min-w-0 flex-1 items-center justify-center rounded-xl bg-gradient-to-r from-[#1fa855] to-[#0f8a43] px-0 text-white shadow-md shadow-green-900/25 ring-1 ring-inset ring-white/20 transition hover:brightness-110 active:scale-95";
 const textBtn = "inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#f3e8fb] px-2 text-xs font-semibold text-[#4a1063] transition hover:bg-[#e6d0f5] active:scale-95";
 const dangerIcon = `${iconBtn} !h-9 !w-9 !border-rose-100 !bg-rose-50 !text-rose-600 hover:!bg-rose-600 hover:!text-white`;
-
-function SectionHead({ icon, title, count, children }: { icon: React.ReactNode; title: string; count?: number; children?: React.ReactNode }) {
-  return (
-    <div className="mb-4 flex flex-wrap items-center gap-3">
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#7b1fa2] to-[#d81b60] text-white shadow-md">{icon}</span>
-      <h2 className="text-lg font-extrabold text-[#2b0a3d]">{title}</h2>
-      {count !== undefined && <span className="rounded-full bg-[#eadcf5] px-2.5 py-0.5 text-xs font-bold text-[#4a1063]">{count}</span>}
-      <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">{children}</div>
-    </div>
-  );
-}
 
 export default function QuickSharePage() {
   const categories = useApi<Category[]>("categories");
@@ -47,6 +36,7 @@ export default function QuickSharePage() {
   const covers = useApi<{ images: { image_url: string; categories?: string[] }[] }>("images?limit=200&status=published").data?.images ?? [];
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
+  const [tab, setTab] = useState<"categories" | "collections">("categories");
 
   const all = categories.data ?? [];
   const live = (c: Category): boolean => {
@@ -112,15 +102,25 @@ export default function QuickSharePage() {
   };
 
   const tile = (key: string, cover: string, name: string, meta: React.ReactNode, badge: React.ReactNode, actions: React.ReactNode) => (
-    <div key={key} className="group flex flex-col overflow-hidden rounded-2xl border border-[#eadcf5] bg-white shadow-sm transition hover:-translate-y-1 hover:border-[#c9a4e3] hover:shadow-xl">
-      <div className="relative overflow-hidden">
+    <div key={key} className="group flex flex-col overflow-hidden rounded-2xl border border-[#eadcf5] bg-white shadow-sm transition sm:hover:-translate-y-1 sm:hover:border-[#c9a4e3] sm:hover:shadow-xl">
+      {/* Phone: a compact header, so many items fit on one screen. */}
+      <div className="flex items-center gap-3 p-3 pb-0 sm:hidden">
+        {cover ? <img src={thumb(cover, 200)} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-xl object-cover" /> : <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#eadcf5] to-[#f9d5e5] text-[#8e44ad]"><Images size={24} aria-hidden="true" /></div>}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-base font-extrabold text-[#2b0a3d]">{name}</p>
+          <div className="mt-0.5 text-xs font-medium text-gray-500">{meta}</div>
+        </div>
+        {badge}
+      </div>
+      {/* Tablet and desktop: the large photograph card. */}
+      <div className="relative hidden overflow-hidden sm:block">
         {cover ? <img src={thumb(cover, 500)} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-[#eadcf5] to-[#f9d5e5] text-[#8e44ad]"><Images size={32} aria-hidden="true" /></div>}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/55 to-transparent" />
         {badge && <span className="absolute left-3 top-3">{badge}</span>}
         <p className="absolute bottom-2.5 left-3 right-3 truncate text-base font-extrabold uppercase tracking-wide text-white drop-shadow">{name}</p>
       </div>
-      <div className="flex flex-1 flex-col gap-3 p-3">
-        <div className="text-xs font-medium text-gray-500">{meta}</div>
+      <div className="flex flex-1 flex-col gap-2.5 p-3">
+        <div className="hidden text-xs font-medium text-gray-500 sm:block">{meta}</div>
         {actions}
       </div>
     </div>
@@ -131,7 +131,7 @@ export default function QuickSharePage() {
     return (collections.data ?? []).filter((c) => (!status || c.status === status) && (!term || c.name.toLowerCase().includes(term)));
   }, [collections.data, q, status]);
 
-  const grid = "grid grid-cols-1 gap-5 min-[520px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4";
+  const grid = "grid grid-cols-1 gap-3 sm:gap-5 min-[520px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4";
 
   return (
     <>
@@ -140,7 +140,17 @@ export default function QuickSharePage() {
       </Banner>
       <State loading={categories.loading && !categories.data} error={categories.error} />
 
-      <SectionHead icon={<LayoutGrid size={18} aria-hidden="true" />} title="Categories" count={all.filter(live).length} />
+      <p className="mb-3 text-sm text-gray-600">Pick what to send, then tap the green <b className="text-[#15803d]">WhatsApp</b> button. Tap the pencil to choose your own photographs for a customer.</p>
+      <div role="tablist" aria-label="What to share" className="sticky top-14 z-20 -mx-4 mb-4 grid grid-cols-2 gap-2 bg-[#f7f3fb]/95 px-4 py-2 backdrop-blur lg:top-16 lg:mx-0 lg:px-0">
+        {([["categories", "Categories", LayoutGrid, all.filter(live).length], ["collections", "Customer collections", Layers, collections.data?.length ?? 0]] as const).map(([key, label, Icon, n]) => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-bold transition ${tab === key ? "bg-gradient-to-r from-[#7b1fa2] to-[#d81b60] text-white shadow-md" : "border border-[#eadcf5] bg-white text-[#4a1063]"}`}>
+            <Icon size={16} aria-hidden="true" className="shrink-0" /><span className="truncate">{label}</span>
+            <span className={`rounded-full px-1.5 text-[11px] ${tab === key ? "bg-white/25" : "bg-[#eadcf5]"}`}>{n}</span>
+          </button>
+        ))}
+      </div>
+
+      {tab === "categories" && (<>
       <div className={grid}>
         {all.filter(live).map((c) => {
           const parent = all.find((p) => p.id === c.parent);
@@ -151,28 +161,30 @@ export default function QuickSharePage() {
           ), null, (
             <>
               <div className="flex gap-1.5">
-                <button type="button" className={waBtn} onClick={() => whatsapp(t)}><FaWhatsapp size={18} aria-hidden="true" />WhatsApp</button>
+                <button type="button" className={waBtn} title="Send on WhatsApp" aria-label={`Send ${c.name} on WhatsApp`} onClick={() => whatsapp(t)}><FaWhatsapp size={20} aria-hidden="true" /></button>
                 <button type="button" className={iconBtn} title="Copy link" aria-label={`Copy link for ${c.name}`} onClick={() => copy(t)}><Copy size={16} aria-hidden="true" /></button>
                 <button type="button" className={iconBtn} title="Share" aria-label={`Share ${c.name}`} onClick={() => share(t)}><Share2 size={16} aria-hidden="true" /></button>
                 <a className={iconBtn} title="View page" aria-label={`View ${c.name}`} href={t.preview} target="_blank" rel="noopener noreferrer"><Eye size={16} aria-hidden="true" /></a>
+                <Link className={iconBtn} title="Customise selection" aria-label={`Customise selection for ${c.name}`} href={`/admin/collections/new?category=${c.id}`}><Pencil size={16} aria-hidden="true" /></Link>
               </div>
-              <Link className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-dashed border-[#c9a4e3] text-sm font-semibold text-[#6a1b9a] transition hover:bg-[#faf6fd]" href={`/admin/collections/new?category=${c.id}`}><Sparkles size={15} aria-hidden="true" />Customise selection</Link>
             </>
           ));
         })}
       </div>
       <State empty={categories.data && !all.some(live) && "No published categories yet."} />
+      </>)}
 
-      <div className="mt-10">
-        <SectionHead icon={<Layers size={18} aria-hidden="true" />} title="Customer collections" count={list.length}>
+      {tab === "collections" && (<>
+      <div>
+        <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:w-auto">
             <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8e44ad]" />
             <input className={`${input} !w-full !pl-10 sm:!w-56`} placeholder="Search collections" aria-label="Search collections" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-        </SectionHead>
-        <div role="group" aria-label="Filter by status" className="mb-4 flex flex-wrap gap-2">
+        </div>
+        <div role="group" aria-label="Filter by status" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
           {FILTERS.map(([value, label]) => (
-            <button key={label} type="button" aria-pressed={status === value} onClick={() => setStatus(value)} className={`h-9 rounded-full px-4 text-sm font-semibold transition ${status === value ? "bg-gradient-to-r from-[#7b1fa2] to-[#d81b60] text-white shadow-md" : "bg-[#f3e8fb] text-[#4a1063] hover:bg-[#e6d0f5]"}`}>{label}</button>
+            <button key={label} type="button" aria-pressed={status === value} onClick={() => setStatus(value)} className={`h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition ${status === value ? "bg-gradient-to-r from-[#7b1fa2] to-[#d81b60] text-white shadow-md" : "bg-[#f3e8fb] text-[#4a1063] hover:bg-[#e6d0f5]"}`}>{label}</button>
           ))}
         </div>
       </div>
@@ -186,7 +198,7 @@ export default function QuickSharePage() {
           ), (
             <>
               <div className="flex gap-1.5">
-                <button type="button" className={waBtn} onClick={() => whatsapp(t)}><FaWhatsapp size={18} aria-hidden="true" />WhatsApp</button>
+                <button type="button" className={waBtn} title="Send on WhatsApp" aria-label={`Send ${c.name} on WhatsApp`} onClick={() => whatsapp(t)}><FaWhatsapp size={20} aria-hidden="true" /></button>
                 <button type="button" className={iconBtn} title="Copy link" aria-label={`Copy link for ${c.name}`} onClick={() => copy(t)}><Copy size={16} aria-hidden="true" /></button>
                 <button type="button" className={iconBtn} title="Share" aria-label={`Share ${c.name}`} onClick={() => share(t)}><Share2 size={16} aria-hidden="true" /></button>
                 <a className={iconBtn} title="View page" aria-label={`View ${c.name}`} href={t.preview} target="_blank" rel="noopener noreferrer"><Eye size={16} aria-hidden="true" /></a>
@@ -201,11 +213,8 @@ export default function QuickSharePage() {
           ));
         })}
       </div>
-      <State empty={collections.data && !list.length && (collections.data.length ? "No collections match." : "No collections yet.")} />
-
-      <p className={`${card} mt-6 text-sm text-gray-600`}>
-        To change the default WhatsApp wording, open <Link className="font-semibold text-purple-700 underline" href="/admin/settings">Settings</Link> and choose “Sharing messages”. Variables: {"{name} {category} {count} {business} {collectionUrl}"}.
-      </p>
+      <State empty={collections.data && !list.length && (collections.data.length ? "No collections match." : "No collections yet. Tap “Create custom selection” above to make one.")} />
+      </>)}
 
     </>
   );

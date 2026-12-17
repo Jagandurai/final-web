@@ -160,25 +160,25 @@ function Shared() {
 
   return (
     <>
-      <div className="mb-4 rounded-2xl border border-[#eadcf5] bg-white p-4 shadow-sm">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Quick date ranges">
+      <div className="mb-4 rounded-2xl border border-[#eadcf5] bg-white p-3 shadow-sm sm:p-4">
+        <div className="flex flex-col gap-2 sm:gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:gap-2 sm:px-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Quick date ranges">
             {presets.map(([key, label, days]) => (
-              <button key={key} type="button" onClick={() => apply(key, days)} className={`h-10 whitespace-nowrap rounded-xl px-3.5 text-sm font-semibold transition ${preset === key && (key === "all" ? !filtered : filtered) ? "bg-gradient-to-r from-[#7b1fa2] to-[#d81b60] text-white shadow-md" : "bg-[#f3e8fb] text-[#4a1063] hover:bg-[#e6d0f5]"}`}>
+              <button key={key} type="button" onClick={() => apply(key, days)} className={`h-8 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-semibold transition sm:h-10 sm:rounded-xl sm:px-3.5 sm:text-sm ${preset === key && (key === "all" ? !filtered : filtered) ? "bg-gradient-to-r from-[#7b1fa2] to-[#d81b60] text-white shadow-md" : "bg-[#f3e8fb] text-[#4a1063] hover:bg-[#e6d0f5]"}`}>
                 {label}
               </button>
             ))}
           </div>
           <div className="flex items-center gap-2">
-            <div className="grid min-w-0 flex-1 grid-cols-[1fr_auto_1fr] items-center gap-2 sm:flex-none sm:grid-cols-[11rem_auto_11rem]">
-              <DateInput  aria-label="Start date" title="Start date" className={`${input} min-w-0 !px-2.5`} value={from} max={to || undefined} onChange={(e) => { setFrom(e.target.value); setPreset("custom"); }} />
+            <div className="grid min-w-0 flex-1 grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:flex-none sm:gap-2 sm:grid-cols-[11rem_auto_11rem]">
+              <DateInput  aria-label="Start date" title="Start date" className={`${input} min-w-0 !min-h-9 !px-2 !text-xs sm:!min-h-11 sm:!px-2.5 sm:!text-sm`} value={from} max={to || undefined} onChange={(e) => { setFrom(e.target.value); setPreset("custom"); }} />
               <ArrowRight size={16} aria-hidden="true" className="text-[#8e44ad]" />
-              <DateInput  aria-label="End date" title="End date" className={`${input} min-w-0 !px-2.5`} value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setPreset("custom"); }} />
+              <DateInput  aria-label="End date" title="End date" className={`${input} min-w-0 !min-h-9 !px-2 !text-xs sm:!min-h-11 sm:!px-2.5 sm:!text-sm`} value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setPreset("custom"); }} />
             </div>
             {filtered && <button type="button" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 transition hover:bg-rose-100" title="Clear dates" aria-label="Clear dates" onClick={() => apply("all")}><X size={16} aria-hidden="true" /></button>}
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[#f1e8f7] pt-4 sm:gap-3">
+        <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[#f1e8f7] pt-3 sm:mt-4 sm:gap-3 sm:pt-4">
           {[["Shared links", shown.length], ["Photographs", photos], ["Total views", views]].map(([label, value]) => (
             <div key={label}>
               <p className="bg-gradient-to-r from-[#6a1b9a] to-[#c2185b] bg-clip-text text-xl font-extrabold text-transparent sm:text-2xl">{value}</p>

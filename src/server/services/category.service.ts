@@ -5,6 +5,7 @@ import { Category, Tag } from "@/src/server/models";
 import { IMAGE_TYPES, type ImageType, Image } from "@/src/server/models/Image";
 import { slugify, type PublicCategory } from "@/src/lib/shared";
 import { getSettings } from "./settings.service";
+import { logCatalogChange } from "./catalog-log";
 
 export const VISIBLE = { published: { $ne: false }, deletedAt: null };
 
@@ -188,7 +189,13 @@ export async function saveCategory(id: string | null, body: Record<string, unkno
     update.order = Math.max(0, ...rows.map((r) => r.order)) + 1;
     return Category.create(update);
   }
-  return Category.findByIdAndUpdate(id, update, { returnDocument: "after" });
+  const saved = await Category.findByIdAndUpdate(id, update, { returnDocument: "after" });
+  const was = existing as unknown as Record<string, unknown>;
+  await logCatalogChange({
+    kind: "category", action: "update", targetId: id, label: `Edited category “${existing!.name}”`,
+    before: Object.fromEntries(Object.keys(update).map((k) => [k, was[k]])), after: update,
+  });
+  return saved;
 }
 
 export async function reorderCategories(ids: unknown) {
@@ -205,11 +212,31 @@ export async function deleteCategory(id: string, moveTo?: string) {
   if (moveTo && (moveTo === id || !rows.some((r) => String(r._id) === moveTo))) {
     throw new ApiError(400, "Choose a different category for the images");
   }
+  // What this category touched, kept so a deletion can be undone.
+  const imagesWith = async (filter: object) => (await Image.find(filter).select("_id").lean()).map((d) => String(d._id));
+  const tagsWith = async (filter: object) => (await Tag.find(filter).select("_id").lean()).map((d) => String(d._id));
+  const notMoved = moveTo ? { categories: { $ne: moveTo } } : {};
+  const data = {
+    moveTo: moveTo ?? null,
+    parent: row.parent ? String(row.parent) : null,
+    imageIds: await imagesWith({ categories: id }),
+    movedImageIds: moveTo ? await imagesWith({ categories: id, ...notMoved }) : [],
+    tagIds: await tagsWith({ categories: id }),
+    movedTagIds: moveTo ? await tagsWith({ categories: id, ...notMoved }) : [],
+    childIds: (await Category.find({ parent: id }).select("_id").lean()).map((c) => String(c._id)),
+  };
+  const snapshot = await Category.findById(id).lean();
+  await removeCategory(id, moveTo, row.parent ? String(row.parent) : null);
+  await logCatalogChange({ kind: "category", action: "delete", targetId: id, label: `Deleted category “${row.name}”`, before: snapshot as Record<string, unknown>, data });
+}
+
+/** The steps of a deletion, shared with "redo". */
+export async function removeCategory(id: string, moveTo?: string | null, parent?: string | null) {
   if (moveTo) await Image.updateMany({ categories: id }, { $addToSet: { categories: moveTo } });
   await Image.updateMany({ categories: id }, { $pull: { categories: id } });
   if (moveTo) await Tag.updateMany({ categories: id }, { $addToSet: { categories: moveTo } });
   await Tag.updateMany({ categories: id }, { $pull: { categories: id } });
-  await Category.updateMany({ parent: id }, { parent: row.parent ?? null });
+  await Category.updateMany({ parent: id }, { parent: parent ?? null });
   await Category.findByIdAndDelete(id);
 }
 
@@ -258,8 +285,11 @@ export async function saveTag(id: string | null, name: unknown, dimension?: unkn
       ...(dimension !== undefined && { dimension: dimensionKey(dimension) }),
       ...(category !== undefined && { categories: [await tagCategory(category)] }),
     };
+    const was = await Tag.findById(id).lean();
     const tag = await Tag.findByIdAndUpdate(id, update, { returnDocument: "after" });
-    if (!tag) throw new ApiError(404, "Tag not found");
+    if (!tag || !was) throw new ApiError(404, "Tag not found");
+    const before = was as unknown as Record<string, unknown>;
+    await logCatalogChange({ kind: "tag", action: "update", targetId: id, label: `Edited tag “${was.name}”`, before: Object.fromEntries(Object.keys(update).map((k) => [k, before[k]])), after: update });
     return tag;
   }
   const link = category === undefined ? null : await tagCategory(category);
@@ -273,7 +303,15 @@ export async function saveTag(id: string | null, name: unknown, dimension?: unkn
 
 export async function deleteTag(id: string) {
   await connectDB();
+  const snapshot = await Tag.findById(id).lean();
+  if (!snapshot) throw new ApiError(404, "Tag not found");
+  const imageIds = (await Image.find({ tags: snapshot.slug }).select("_id").lean()).map((i) => String(i._id));
+  await removeTag(id);
+  await logCatalogChange({ kind: "tag", action: "delete", targetId: id, label: `Deleted tag “${snapshot.name}”`, before: snapshot as unknown as Record<string, unknown>, data: { imageIds } });
+}
+
+/** The steps of a tag deletion, shared with "redo". */
+export async function removeTag(id: string) {
   const tag = await Tag.findByIdAndDelete(id);
-  if (!tag) throw new ApiError(404, "Tag not found");
-  await Image.updateMany({ tags: tag.slug }, { $pull: { tags: tag.slug } });
+  if (tag) await Image.updateMany({ tags: tag.slug }, { $pull: { tags: tag.slug } });
 }

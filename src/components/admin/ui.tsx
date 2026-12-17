@@ -8,7 +8,7 @@ import { AlertTriangle, HelpCircle, SlidersHorizontal, Trash2 } from "lucide-rea
 /** Filter icon button that shows/hides a filter panel on mobile; the badge counts active filters. */
 export function FilterToggle({ open, onClick, active, controls }: { open: boolean; onClick: () => void; active: number; controls: string }) {
   return (
-    <button type="button" aria-expanded={open} aria-controls={controls} aria-label="Toggle filters" onClick={onClick} className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition md:hidden ${open ? "border-transparent bg-gradient-to-br from-[#7b1fa2] to-[#d81b60] text-white shadow" : "border-[#e4dcea] bg-white text-[#6a1b9a]"}`}>
+    <button type="button" aria-expanded={open} aria-controls={controls} aria-label="Toggle filters" onClick={onClick} className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition ${open ? "border-transparent bg-gradient-to-br from-[#7b1fa2] to-[#d81b60] text-white shadow" : "border-[#e4dcea] bg-white text-[#6a1b9a]"}`}>
       <SlidersHorizontal size={18} aria-hidden="true" />
       {active > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#d81b60] px-1 text-[11px] font-bold text-white ring-2 ring-white">{active}</span>}
     </button>
@@ -27,6 +27,8 @@ export async function api<T = unknown>(path: string, method = "GET", body?: unkn
   }
   const result = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(result.error || `Request failed (${res.status})`);
+  // Lets the Undo and Redo buttons update at once after a category or tag is changed.
+  if (method !== "GET" && /^(categories|tags)\//.test(path)) window.dispatchEvent(new Event("ll:catalog-changed"));
   return result.data as T;
 }
 
@@ -125,10 +127,15 @@ export const primary =
 export const danger = `${button} !border-red-200 !text-red-600 hover:!bg-red-50`;
 export const card = "rounded-2xl border border-[#ece6f1] bg-white p-4 shadow-[0_2px_12px_rgba(60,20,80,0.05)] sm:p-5";
 
-export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+/** The red star that marks a field you must fill in. */
+export function Required() {
+  return <span aria-hidden="true" className="ml-0.5 font-bold text-red-600">*</span>;
+}
+
+export function Field({ label, children, hint, required }: { label: string; children: ReactNode; hint?: string; required?: boolean }) {
   return (
     <label className="block text-sm">
-      <span className="mb-1.5 block font-semibold text-gray-700">{label}</span>
+      <span className="mb-1.5 block font-semibold text-gray-700">{label}{required && <Required />}</span>
       {children}
       {hint && <span className="mt-1 block text-xs text-gray-500">{hint}</span>}
     </label>

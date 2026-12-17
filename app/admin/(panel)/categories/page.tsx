@@ -5,6 +5,7 @@ import Select from "@/src/components/admin/Select";
 import { useState } from "react";
 import { api, attempt, danger, Field, input, Modal, primary, State, Tabs, useApi, ask } from "@/src/components/admin/ui";
 import { Banner } from "@/src/components/admin/charts";
+import CatalogHistory from "@/src/components/admin/CatalogHistory";
 import Link from "next/link";
 import { thumb } from "@/src/lib/shared";
 import { categoryOptions } from "@/src/components/admin/parts";
@@ -25,7 +26,7 @@ type Tag = { id: string; name: string; slug: string; categories: string[] };
 
 const ico = "h-4 w-4";
 const iconBtn = "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#eadcf5] bg-[#faf6fd] text-[#6a1b9a] transition hover:bg-[#6a1b9a] hover:text-white active:scale-95";
-const softBtn = "inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold transition active:scale-95";
+const softBtn = "inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-xl px-0 text-sm font-semibold transition active:scale-95 sm:w-auto sm:px-3.5";
 const editBtn = `${softBtn} bg-[#f3e8fb] text-[#4a1063] hover:bg-[#e6d0f5]`;
 const delBtn = `${softBtn} bg-rose-50 text-rose-600 hover:bg-rose-100`;
 const Svg = ({ d }: { d: string }) => (
@@ -87,7 +88,7 @@ function EditTag({ tag, options, onClose, onDone }: { tag: Tag; options: { id: s
           }
         }}
       >
-        <Field label="Tag name">
+        <Field label="Tag name" required>
           <input className={input} required value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
         <Field label="Category">
@@ -133,7 +134,7 @@ function Tags({ categories }: { categories: Category[] }) {
           <option value="">Choose category…</option>
           {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
         </Select>
-        <input className={`${input} flex-1`} required placeholder="Add a new tag, e.g. Bridal Glow" aria-label="New tag name" value={name} onChange={(e) => setName(e.target.value)} />
+        <input className={`${input} flex-1`} required aria-label="New tag name" value={name} onChange={(e) => setName(e.target.value)} />
         <button className={primary} disabled={!category}>+ Add tag</button>
       </form>
       {!options.length && <p className="px-1 text-xs text-amber-700">Add a category first. Every tag belongs to one.</p>}
@@ -183,6 +184,8 @@ export default function CategoriesPage() {
   const { data, error, loading, reload } = useApi<Category[]>("categories");
   const [search, setSearch] = useState("");
   const [removing, setRemoving] = useState<Category | null>(null);
+  // Bumped after an undo or redo so the Tags list loads again too.
+  const [rev, setRev] = useState(0);
   const all = data ?? [];
 
   const tree = (parent: string | null, depth: number): { category: Category; depth: number }[] =>
@@ -207,8 +210,9 @@ export default function CategoriesPage() {
         {tab === "Categories" && <Link className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white px-5 text-sm font-bold text-[#4a1063] shadow-md hover:bg-[#f6eefb]" href="/admin/categories/new">New category</Link>}
       </Banner>
       <Tabs tabs={["Categories", "Tags"]} active={tab} onChange={setTab} />
+      <CatalogHistory refreshKey={`${tab}${rev}${data?.length ?? 0}`} onChanged={() => { reload(); setRev((v) => v + 1); }} />
       {tab === "Tags" ? (
-        <Tags categories={all} />
+        <Tags key={rev} categories={all} />
       ) : (
         <>
           <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
@@ -228,7 +232,7 @@ export default function CategoriesPage() {
             <input className={`${input} !pl-11`} placeholder="Search categories by name or slug" aria-label="Search categories" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           <State loading={loading && !data} error={error} empty={data && !rows.length && "No categories found."} />
-          <ul className="space-y-3">
+          <ul className="grid items-start gap-3 md:grid-cols-2">
             {rows.map(({ category: c, depth }) => (
               <li key={c.id} className="group flex flex-wrap items-center gap-4 rounded-2xl border border-[#eadcf5] bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#c9a4e3] hover:shadow-md" style={{ marginLeft: depth * 20 }}>
                 {c.coverImage ? <img src={thumb(c.coverImage, 150)} alt="" className="h-16 w-16 rounded-2xl object-cover ring-2 ring-[#eadcf5]" /> : <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#6a1b9a] to-[#c2185b] text-xl font-bold uppercase text-white shadow-md">{c.name.charAt(0)}</span>}
@@ -245,19 +249,19 @@ export default function CategoriesPage() {
                     <span className="rounded-md bg-gray-100 px-1.5 py-0.5 font-semibold text-gray-600">{c.count} image{c.count === 1 ? "" : "s"}</span>
                   </p>
                 </div>
-                <div className="flex w-full flex-wrap items-center gap-2 border-t border-[#f1e8f7] pt-3 sm:w-auto sm:border-0 sm:pt-0">
+                <div className="flex w-full flex-wrap items-center gap-2 border-t border-[#f1e8f7] pt-3">
                   {!term && (
                     <span className="flex gap-1">
                       <button type="button" className={iconBtn} aria-label={`Move ${c.name} up`} title="Move up" onClick={() => move(c, -1)}><Svg d={I.up} /></button>
                       <button type="button" className={iconBtn} aria-label={`Move ${c.name} down`} title="Move down" onClick={() => move(c, 1)}><Svg d={I.down} /></button>
                     </span>
                   )}
-                  <button type="button" className={`${softBtn} ${c.published ? "bg-amber-50 text-amber-800 hover:bg-amber-100" : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"}`} onClick={async () => (await attempt(() => api(`categories/${c.id}`, "PATCH", { published: !c.published }), c.published ? "Unpublished" : "Published")) && reload()}>
+                  <button type="button" aria-label={c.published ? `Unpublish ${c.name}` : `Publish ${c.name}`} title={c.published ? "Unpublish" : "Publish"} className={`${softBtn} ${c.published ? "bg-amber-50 text-amber-800 hover:bg-amber-100" : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"}`} onClick={async () => (await attempt(() => api(`categories/${c.id}`, "PATCH", { published: !c.published }), c.published ? "Unpublished" : "Published")) && reload()}>
                     <Svg d={c.published ? I.eyeOff : I.eye} />
-                    {c.published ? "Unpublish" : "Publish"}
+                    <span className="hidden sm:inline">{c.published ? "Unpublish" : "Publish"}</span>
                   </button>
-                  <Link className={editBtn} href={`/admin/categories/${c.id}`}><Svg d={I.edit} />Edit</Link>
-                  <button type="button" className={delBtn} onClick={() => setRemoving(c)}><Svg d={I.trash} />Delete</button>
+                  <Link className={editBtn} href={`/admin/categories/${c.id}`} aria-label={`Edit ${c.name}`} title="Edit"><Svg d={I.edit} /><span className="hidden sm:inline">Edit</span></Link>
+                  <button type="button" className={delBtn} aria-label={`Delete ${c.name}`} title="Delete" onClick={() => setRemoving(c)}><Svg d={I.trash} /><span className="hidden sm:inline">Delete</span></button>
                 </div>
               </li>
             ))}

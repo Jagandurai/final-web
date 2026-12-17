@@ -4,8 +4,10 @@ import DateInput from "@/src/components/DateInput";
 import Select from "@/src/components/admin/Select";
 
 import { useEffect, useState } from "react";
+import { CalendarDays, Clock, Pencil, Phone, Trash2, X } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
 import { ENQUIRY_EVENT } from "@/src/components/admin/useLiveEnquiries";
-import { api, attempt, button, card, Heading, input, State, Tabs, useApi } from "@/src/components/admin/ui";
+import { api, ask, attempt, button, Heading, input, State, Tabs, useApi } from "@/src/components/admin/ui";
 import AvailabilityTab from "@/src/components/admin/AvailabilityTab";
 import { refCode, thumb, whatsappLink } from "@/src/lib/shared";
 
@@ -30,6 +32,7 @@ const label = (s: string) => s[0].toUpperCase() + s.slice(1);
 export default function EnquiriesPage() {
   const [tab, setTab] = useState("All");
   const [page, setPage] = useState(1);
+  const [editing, setEditing] = useState<string | null>(null);
   const { data, error, loading, reload } = useApi<{ items: Enquiry[]; total: number; pages: number }>(
     `enquiries?status=${tab === "All" || tab === "Availability" ? "" : tab.toLowerCase()}&page=${page}`,
   );
@@ -43,10 +46,15 @@ export default function EnquiriesPage() {
     if (await attempt(() => api(`enquiries/${id}`, "PATCH", change), "Saved")) reload();
   };
 
+  const remove = async (e: Enquiry) => {
+    if (!(await ask(`Delete the conversation with ${e.name}? This cannot be undone.`, "Delete"))) return;
+    if (await attempt(() => api(`enquiries/${e.id}`, "DELETE"), "Conversation deleted")) reload();
+  };
+
   return (
     <>
       <Heading title="Enquiries & Appointments" />
-      <p className="mb-3 text-sm text-gray-500">Enquiries are deleted automatically after 3 months. Upcoming appointments are kept.</p>
+      <p className="mb-3 text-xs text-gray-500">Enquiries are deleted after 3 months. Upcoming appointments are kept.</p>
       <Tabs tabs={["All", ...STATUSES.map(label), "Availability"]} active={tab} onChange={(t) => { setTab(t); setPage(1); }} />
       {tab === "Availability" ? (
         <AvailabilityTab />
@@ -56,10 +64,11 @@ export default function EnquiriesPage() {
       <div className="grid gap-3 xl:grid-cols-2">
         {data?.items.map((e) => {
           const received = new Date(e.createdAt);
+          const open = editing === e.id;
           return (
-          <article key={e.id} className={`${card} flex flex-col gap-3 ${e.status === "new" ? "!border-pink-300 ring-1 ring-pink-200" : ""}`}>
-            <div className="flex items-start gap-3">
-              <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#7b1fa2] to-[#c2185b] text-base font-bold uppercase text-white">{e.name.charAt(0) || "?"}</span>
+          <article key={e.id} className={`rounded-2xl border bg-white p-3.5 shadow-sm ${e.status === "new" ? "border-pink-300 ring-1 ring-pink-200" : "border-[#ece6f1]"}`}>
+            <div className="flex items-center gap-3">
+              <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#7b1fa2] to-[#c2185b] font-bold uppercase text-white">{e.name.charAt(0) || "?"}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold text-gray-900">{e.name}</p>
                 <p className="truncate text-sm text-gray-500">{e.phone}</p>
@@ -69,45 +78,46 @@ export default function EnquiriesPage() {
               </Select>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              <span className={`rounded-full px-2.5 py-0.5 font-bold ${e.kind === "booking" ? "bg-purple-100 text-purple-800" : "bg-sky-100 text-sky-800"}`}>{e.kind === "booking" ? "Appointment" : "Message"}</span>
-              <span className="min-w-0 truncate rounded-full bg-gray-100 px-2.5 py-0.5 font-semibold text-gray-700">{e.service}</span>
-              {e.eventDate && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-800">{e.eventDate}</span>}
-              <time className="ml-auto text-gray-500" title={received.toLocaleString("en-IN")}>{received.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, {received.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</time>
+            <div className="mt-3 space-y-1.5 text-sm">
+              <p className="font-semibold text-gray-900">{e.service}</p>
+              {(e.eventDate || e.slot) && (
+                <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-gray-700">
+                  {e.eventDate && <span className="inline-flex items-center gap-1.5"><CalendarDays size={15} aria-hidden="true" className="text-[#8e44ad]" />{e.eventDate}</span>}
+                  {e.slot && <span className="inline-flex items-center gap-1.5"><Clock size={15} aria-hidden="true" className="text-[#8e44ad]" />{e.slot}</span>}
+                </p>
+              )}
+              {e.message && <p className="whitespace-pre-line break-words text-gray-600">{e.message}</p>}
+              {e.notes && !open && <p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">Note: {e.notes}</p>}
+              {e.looks.length > 0 && (
+                <div className="flex gap-2 overflow-x-auto pt-1">
+                  {e.looks.map((look) => <img key={look.id} src={thumb(look.image_url, 150)} alt={refCode(look.id)} title={refCode(look.id)} className="h-14 w-14 shrink-0 rounded-lg object-cover" />)}
+                </div>
+              )}
+              <p className="text-xs text-gray-400"><time title={received.toLocaleString("en-IN")}>{received.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, {received.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</time></p>
             </div>
 
-            {e.message && <p className="whitespace-pre-line break-words rounded-xl rounded-tl-sm bg-[#f6f1fa] px-3 py-2 text-sm text-gray-800">{e.message}</p>}
-
-            {e.kind === "booking" && (
-              <div className="grid gap-2 sm:grid-cols-2">
-                <DateInput  aria-label={`Date for ${e.name}`} className={input} defaultValue={e.eventDate} onBlur={(ev) => ev.target.value !== e.eventDate && save(e.id, { eventDate: ev.target.value })} />
-                {slots.length > 0 && (
-                  <Select aria-label={`Slot for ${e.name}`} className={input} value={e.slot ?? ""} onChange={(ev) => save(e.id, { slot: ev.target.value })}>
-                    <option value="">No time slot</option>
-                    {slots.map((sl) => <option key={sl} value={sl}>{sl}</option>)}
-                  </Select>
+            {open && (
+              <div className="mt-3 space-y-2 rounded-xl bg-[#faf6fd] p-3">
+                {e.kind === "booking" && (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <DateInput aria-label={`Date for ${e.name}`} className={input} defaultValue={e.eventDate} onBlur={(ev) => ev.target.value !== e.eventDate && save(e.id, { eventDate: ev.target.value })} />
+                    {slots.length > 0 && (
+                      <Select aria-label={`Slot for ${e.name}`} className={input} value={e.slot ?? ""} onChange={(ev) => save(e.id, { slot: ev.target.value })}>
+                        <option value="">No time slot</option>
+                        {slots.map((sl) => <option key={sl} value={sl}>{sl}</option>)}
+                      </Select>
+                    )}
+                  </div>
                 )}
-              </div>
-            )}
-            {e.looks.length > 0 && (
-              <div className="flex gap-2 overflow-x-auto">
-                {e.looks.map((look) => (
-                  <figure key={look.id} className="shrink-0 text-center text-xs">
-                    <img src={thumb(look.image_url, 150)} alt={refCode(look.id)} className="h-16 w-16 rounded-lg object-cover" />
-                    <figcaption>{refCode(look.id)}</figcaption>
-                  </figure>
-                ))}
+                <textarea className={input} rows={2} aria-label="Note for your team" defaultValue={e.notes} onBlur={(ev) => ev.target.value !== e.notes && save(e.id, { notes: ev.target.value })} />
               </div>
             )}
 
-            <details className="group" open={Boolean(e.notes)}>
-              <summary className="cursor-pointer list-none text-xs font-semibold text-purple-800 [&::-webkit-details-marker]:hidden">{e.notes ? "Internal notes" : "+ Add internal note"}</summary>
-              <textarea className={`${input} mt-2`} rows={2} placeholder="Only your team sees this" aria-label="Internal notes" defaultValue={e.notes} onBlur={(ev) => ev.target.value !== e.notes && save(e.id, { notes: ev.target.value })} />
-            </details>
-
-            <div className="mt-auto grid grid-cols-2 gap-2">
-              <a className={`${button} justify-center`} href={whatsappLink(`Hi ${e.name}, this is Lovely Looks.`, e.phone.length === 10 ? `91${e.phone}` : e.phone)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
-              <a className={`${button} justify-center`} href={`tel:${e.phone}`}>Call</a>
+            <div className="mt-3 flex gap-2">
+              <a className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-gradient-to-r from-[#1fa855] to-[#0f8a43] text-white shadow-md shadow-green-900/20 transition hover:brightness-110 active:scale-95" title="WhatsApp" aria-label={`WhatsApp ${e.name}`} href={whatsappLink(`Hi ${e.name}, this is Lovely Looks.`, e.phone.length === 10 ? `91${e.phone}` : e.phone)} target="_blank" rel="noopener noreferrer"><FaWhatsapp size={20} aria-hidden="true" /></a>
+              <a className={`${button} !h-10 flex-1 justify-center`} title="Call" aria-label={`Call ${e.name}`} href={`tel:${e.phone}`}><Phone size={17} aria-hidden="true" /></a>
+              <button type="button" className={`${button} !h-10 flex-1 justify-center`} title={open ? "Close" : "Edit date or note"} aria-label={open ? "Close editing" : `Edit ${e.name}`} aria-expanded={open} onClick={() => setEditing(open ? null : e.id)}>{open ? <X size={17} aria-hidden="true" /> : <Pencil size={17} aria-hidden="true" />}</button>
+              <button type="button" className={`${button} !h-10 flex-1 justify-center !border-rose-200 !bg-rose-50 !text-rose-600 hover:!bg-rose-100`} title="Delete conversation" aria-label={`Delete conversation with ${e.name}`} onClick={() => remove(e)}><Trash2 size={17} aria-hidden="true" /></button>
             </div>
           </article>
           );

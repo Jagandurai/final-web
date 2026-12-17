@@ -95,7 +95,7 @@ export default function BlogManager() {
           </div>
         </div>
         <div>
-          <div id="blog-filters" className={`mt-2 grid-cols-2 gap-2 md:mt-0 md:flex md:flex-wrap md:items-end ${showFilters ? "grid" : "hidden"}`}>
+          <div id="blog-filters" className={`mt-2 gap-2 md:flex-wrap md:items-end ${showFilters ? "grid grid-cols-2 md:flex" : "hidden"}`}>
             <select className={`${input} md:!w-auto`} aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
               <option value="">All categories</option>
               {[...new Set([...BLOG_CATEGORIES, ...(posts.data ?? []).map((p) => p.category)])].filter(Boolean).map((c) => <option key={c}>{c}</option>)}

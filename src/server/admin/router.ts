@@ -18,7 +18,8 @@ import * as images from "@/src/server/services/image-admin.service";
 import { assist } from "@/src/server/services/assistant.service";
 import { ensureQuestion } from "@/src/server/services/dimension.service";
 import { aiMetadataStatus, applyMetadata, suggestMetadata } from "@/src/server/services/metadata.service";
-import { lastChange, undoChange } from "@/src/server/services/organise.service";
+import { catalogHistory, redoCatalogChange, undoCatalogChange } from "@/src/server/services/catalog-history.service";
+import { lastChange, lastUndone, redoChange, undoChange } from "@/src/server/services/organise.service";
 import { createSuggestions, readiness } from "@/src/server/services/readiness.service";
 import { readSettings, saveSettings } from "@/src/server/services/settings.service";
 import { analytics, dailyViews, dashboard } from "@/src/server/services/stats.service";
@@ -101,6 +102,9 @@ const routes: Route[] = [
   ["POST", "tags", ({ body }) => mapped(categories.saveTag(null, body.name, body.dimension, body.category ?? ""))],
   ["PATCH", "tags/:id", ({ id, body }) => mapped(categories.saveTag(id, body.name, body.dimension, body.category))],
   ["DELETE", "tags/:id", ({ id }) => categories.deleteTag(id)],
+  ["GET", "catalog/history", () => catalogHistory()],
+  ["POST", "catalog/undo/:id", ({ id }) => undoCatalogChange(id)],
+  ["POST", "catalog/redo/:id", ({ id }) => redoCatalogChange(id)],
 
   ["GET", "images", ({ query }) => images.listAdminImages(query)],
   ["POST", "images", ({ body, email }) => images.registerImage(body, email)],
@@ -112,6 +116,8 @@ const routes: Route[] = [
   ["POST", "images/bulk", ({ body, role, email }) => images.bulkImages(body, role, email)],
   ["GET", "images/undo", () => lastChange()],
   ["POST", "images/undo/:id", ({ id }) => undoChange(id)],
+  ["GET", "images/redo", () => lastUndone()],
+  ["POST", "images/redo/:id", ({ id }) => redoChange(id)],
   ["PUT", "images/order", ({ body }) => images.reorderImages(body.ids)],
   ["GET", "images/:id", ({ id }) => images.getAdminImage(id)],
   ["PATCH", "images/:id", ({ id, body }) => images.updateImage(id, body)],
@@ -146,6 +152,7 @@ const routes: Route[] = [
     return list;
   }],
   ["PATCH", "enquiries/:id", ({ id, body }) => enquiries.updateEnquiry(id, body)],
+  ["DELETE", "enquiries/:id", ({ id }) => enquiries.deleteEnquiry(id)],
 
   ["GET", "settings", async () => ({ settings: await readSettings(), uploadFolder: uploadFolder() })],
   // Business details, gallery preferences and messages are administrator settings.

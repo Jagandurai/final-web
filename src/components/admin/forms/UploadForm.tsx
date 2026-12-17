@@ -89,6 +89,7 @@ export default function UploadForm() {
   return (
     <Wizard
       title="Upload images"
+      quickSave={false}
       backHref="/admin/gallery"
       dirty={jobs.length > 0}
       busy={busy}

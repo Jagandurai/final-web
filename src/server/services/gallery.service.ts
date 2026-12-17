@@ -137,7 +137,7 @@ export async function listImages(query: URLSearchParams) {
   const createdAt = query.get("sort") === "oldest" ? 1 : -1;
   const sort = { isPinned: -1, pinnedAt: -1, isFeatured: -1, order: 1, createdAt } as const;
 
-  const seed = query.get("seed");
+  const seed = query.get("sort") === "oldest" ? null : query.get("seed")?.slice(0, 32);
   const total = await Image.countDocuments(filter);
   const pages = Math.ceil(total / limit);
   let data;

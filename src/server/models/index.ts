@@ -169,6 +169,27 @@ export const BulkChange = define(
       count: Number,
       items: { type: [Schema.Types.Mixed], default: [] },
       undone: { type: Boolean, default: false },
+      undoneAt: Date,
+      createdAt: { type: Date, default: Date.now, expires: 30 * 86400 },
+    },
+    { minimize: false },
+  ),
+);
+
+/** Edits and deletions of categories and tags, kept for 30 days so they can be undone and redone. */
+export const CatalogChange = define(
+  "CatalogChange",
+  new Schema(
+    {
+      kind: String,
+      action: String,
+      targetId: String,
+      label: String,
+      before: Schema.Types.Mixed,
+      after: Schema.Types.Mixed,
+      data: Schema.Types.Mixed,
+      undone: { type: Boolean, default: false },
+      undoneAt: Date,
       createdAt: { type: Date, default: Date.now, expires: 30 * 86400 },
     },
     { minimize: false },

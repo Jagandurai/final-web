@@ -6,8 +6,8 @@ import { Images, MessageSquare, Share2, ShieldCheck } from "lucide-react";
 import { toast } from "react-toastify";
 import { primary } from "@/src/components/admin/ui";
 
-function SignIn({ denied }: { denied: boolean }) {
-  const [message, setMessage] = useState(denied ? "This Google account has no admin access." : "");
+function SignIn({ denied, expired }: { denied: boolean; expired: boolean }) {
+  const [message, setMessage] = useState(denied ? "This Google account has no admin access." : expired ? "You were signed out after 20 minutes of inactivity. Please sign in again." : "");
   const [busy, setBusy] = useState(false);
 
   const login = useGoogleLogin({
@@ -74,10 +74,10 @@ function SignIn({ denied }: { denied: boolean }) {
   );
 }
 
-export default function LoginForm({ denied }: { denied: boolean }) {
+export default function LoginForm({ denied, expired = false }: { denied: boolean; expired?: boolean }) {
   return (
     <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? ""}>
-      <SignIn denied={denied} />
+      <SignIn denied={denied} expired={expired} />
     </GoogleOAuthProvider>
   );
 }

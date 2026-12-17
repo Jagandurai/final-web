@@ -70,7 +70,7 @@ function Form({ album }: { album: Partial<Album> }) {
           summary: [["Album name", form.name], ["Page address", address], ["Description", form.description]],
           content: (
             <>
-              <Field label="Album name"><input className={input} value={form.name} onChange={(e) => set({ name: e.target.value })} /></Field>
+              <Field label="Album name" required><input className={input} value={form.name} onChange={(e) => set({ name: e.target.value })} /></Field>
               <Field label="URL slug" hint={address}><input className={input} value={form.slug} placeholder={slugify(form.name)} onChange={(e) => set({ slug: e.target.value })} /></Field>
               <Field label="Short description (optional)"><textarea className={input} rows={3} maxLength={500} value={form.description} onChange={(e) => set({ description: e.target.value })} /></Field>
             </>

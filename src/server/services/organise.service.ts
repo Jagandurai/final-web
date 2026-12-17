@@ -86,10 +86,55 @@ export async function lastChange() {
   return doc ? { id: String(doc._id), count: doc.count, email: doc.email, at: doc.createdAt } : null;
 }
 
+/** The most recently undone change, which can be redone. */
+export async function lastUndone() {
+  await connectDB();
+  const doc = await BulkChange.findOne({ undone: true }).sort({ undoneAt: -1, _id: -1 }).select("count").lean();
+  return doc ? { id: String(doc._id), count: doc.count } : null;
+}
+
+/** Applies an undone change again. Categories and tags that no longer exist are skipped. */
+export async function redoChange(id: string) {
+  await connectDB();
+  const record = await BulkChange.findOneAndUpdate({ _id: id, undone: true }, { undone: false, undoneAt: null });
+  if (!record) throw new ApiError(404, "This change was already redone");
+  type Item = {
+    id: string;
+    addedCategories: string[];
+    removedCategories: string[];
+    addedTags: string[];
+    removedTags: string[];
+    typeBefore: string;
+    typeAfter: string;
+    metaBefore?: Record<string, string>;
+    metaAfter?: Record<string, string>;
+  };
+  const existing = {
+    categories: new Set((await Category.find().select("_id").lean()).map((c) => String(c._id))),
+    tags: new Set((await Tag.find().select("slug").lean()).map((t) => t.slug)),
+  };
+  for (const item of record.items as unknown as Item[]) {
+    const where = { _id: item.id };
+    await Image.updateOne(where, { $pull: { categories: { $in: item.removedCategories }, tags: { $in: item.removedTags } } });
+    await Image.updateOne(where, {
+      $addToSet: {
+        categories: { $each: item.addedCategories.filter((c) => existing.categories.has(c)) },
+        tags: { $each: item.addedTags.filter((t) => existing.tags.has(t)) },
+      },
+    });
+    // Generated text comes back only where nobody has edited it since the undo.
+    for (const [field, after] of Object.entries(item.metaAfter ?? {})) {
+      await Image.updateOne({ ...where, [field]: item.metaBefore?.[field] }, { [field]: after });
+    }
+    if (item.typeBefore !== item.typeAfter) await Image.updateOne({ ...where, type: item.typeBefore as ImageType }, { type: item.typeAfter as ImageType });
+  }
+  return { changed: record.count };
+}
+
 /** Reverses only what that change did: later edits to other categories and tags stay. */
 export async function undoChange(id: string) {
   await connectDB();
-  const record = await BulkChange.findOneAndUpdate({ _id: id, undone: false }, { undone: true });
+  const record = await BulkChange.findOneAndUpdate({ _id: id, undone: false }, { undone: true, undoneAt: new Date() });
   if (!record) throw new ApiError(404, "This change was already undone");
   type Item = {
     id: string;

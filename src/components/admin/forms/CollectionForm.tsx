@@ -108,7 +108,7 @@ function Form({ collection, fromCategory }: { collection: Partial<Collection>; f
           summary: [["Collection name", form.name], ["Customer reference (private)", form.customerRef], ["Description", form.description]],
           content: (
             <>
-              <Field label="Collection name" hint="Shown on the shared page and in the link preview. Do not put a customer's name here."><input className={input} maxLength={100} value={form.name} onChange={(e) => set({ name: e.target.value })} /></Field>
+              <Field label="Collection name" required hint="Shown on the shared page and in the link preview. Do not put a customer's name here."><input className={input} maxLength={100} value={form.name} onChange={(e) => set({ name: e.target.value })} /></Field>
               <Field label="Customer name or reference (optional)" hint="For your own reference. Never shown to the recipient or used in the link preview."><input className={input} value={form.customerRef} onChange={(e) => set({ customerRef: e.target.value })} /></Field>
               <Field label="Description (optional)" hint="Shown under the title on the shared page."><textarea className={input} rows={3} maxLength={500} value={form.description} onChange={(e) => set({ description: e.target.value })} /></Field>
             </>

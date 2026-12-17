@@ -106,3 +106,14 @@ export async function updateEnquiry(id: string, body: Body) {
   await Enquiry.updateOne({ _id: id }, update);
   announceEnquiry("update");
 }
+
+/** Removes one enquiry and frees the appointment slot it was holding. */
+export async function deleteEnquiry(id: string) {
+  if (!isValidObjectId(id)) throw new ApiError(400, "Invalid enquiry id");
+  await connectDB();
+  const enquiry = await Enquiry.findById(id);
+  if (!enquiry) throw new ApiError(404, "Enquiry not found");
+  await release(id);
+  await Enquiry.deleteOne({ _id: id });
+  announceEnquiry("delete");
+}

@@ -238,6 +238,8 @@ export default function BodyImage({
     params.set("sort", sort);
     if (!picked.length && category) params.set("category", category.slug);
     if (liked) params.set("ids", likedKey);
+    // The visit's shuffle seed rides on every request except an explicit "Oldest first", so filters and Load More keep one order.
+    if (sort !== "oldest") params.set("seed", seed.current);
     return params;
   }, [filterParams, sort, picked, category, liked, likedKey]);
 

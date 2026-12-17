@@ -106,7 +106,7 @@ const ContactForm = () => {
               <input type="text" {...register("website")} aria-hidden="true" tabIndex={-1} autoComplete="off" style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
 
               <div className={styles.formRow}>
-                <label className={styles.inputLabel}>Name</label>
+                <label className={styles.inputLabel}>Name <span aria-hidden="true" style={{ color: "#e11d48", fontWeight: 700 }}>*</span></label>
 
                 <input
                   type="text"
@@ -129,7 +129,7 @@ const ContactForm = () => {
               </div>
 
               <div className={styles.formRow}>
-                <label className={styles.inputLabel}>Phone Number</label>
+                <label className={styles.inputLabel}>Phone Number <span aria-hidden="true" style={{ color: "#e11d48", fontWeight: 700 }}>*</span></label>
 
                 <input
                   type="tel"
@@ -152,7 +152,7 @@ const ContactForm = () => {
               </div>
 
               <div className={styles.formRow}>
-                <label className={styles.inputLabel}>Subject</label>
+                <label className={styles.inputLabel}>Subject <span aria-hidden="true" style={{ color: "#e11d48", fontWeight: 700 }}>*</span></label>
 
                 <input
                   type="text"
@@ -175,7 +175,7 @@ const ContactForm = () => {
               </div>
 
               <div className={styles.formRow}>
-                <label className={styles.inputLabel}>Message</label>
+                <label className={styles.inputLabel}>Message <span aria-hidden="true" style={{ color: "#e11d48", fontWeight: 700 }}>*</span></label>
 
                 <textarea
                   rows={4}

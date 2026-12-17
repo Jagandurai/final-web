@@ -28,7 +28,7 @@ export default function Wizard({
   busy,
   submitLabel = "Review & Submit",
   onSubmit,
-  quickSave,
+  quickSave = true,
   onDelete,
   secondary,
   reviewTop,
@@ -40,7 +40,7 @@ export default function Wizard({
   busy?: boolean;
   submitLabel?: string;
   onSubmit: () => Promise<boolean>;
-  /** Adds "Save & exit" to every section, for small edits to something that already exists. */
+  /** Shows "Save & exit" on every section so a form can be saved without stepping through to the review. On by default. */
   quickSave?: boolean;
   /** Adds a Delete button before "Save & exit". It confirms itself and resolves true once deleted. */
   onDelete?: () => Promise<boolean>;

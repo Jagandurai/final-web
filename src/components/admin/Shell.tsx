@@ -9,6 +9,10 @@ import {
   Menu, MessageSquare, Search, Settings, Share2, X,
 } from "lucide-react";
 
+/** The admin is signed out after this long without any activity. */
+const IDLE_MS = 20 * 60 * 1000;
+const ACTIVE_KEY = "ll_admin_last_active";
+
 const modules = [
   ["/admin", "Dashboard", LayoutDashboard, "Home"],
   ["/admin/gallery", "Gallery Management", Images, "Gallery"],
@@ -50,12 +54,43 @@ export default function Shell({ email, role, children }: { email: string; role: 
     };
   }, [open]);
 
-  const logout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
+  const logout = async (expired = false) => {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     localStorage.removeItem("isLoggedIn");
     localStorage.removeItem("userEmail");
-    window.location.href = "/admin/login";
+    localStorage.removeItem(ACTIVE_KEY);
+    window.location.href = expired ? "/admin/login?expired=1" : "/admin/login";
   };
+
+  // Sign out after 20 minutes without activity. The last activity is kept across tabs, so a tab
+  // left open (or a laptop that slept) is also signed out as soon as it wakes up.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    let lastWrite = 0;
+    const idleFor = () => Date.now() - Number(localStorage.getItem(ACTIVE_KEY) || Date.now());
+    const check = () => {
+      if (idleFor() >= IDLE_MS) void logout(true);
+      else timer = setTimeout(check, IDLE_MS - idleFor() + 500);
+    };
+    const touch = () => {
+      const now = Date.now();
+      // Writing on every mouse move would be wasteful; once a few seconds is enough.
+      if (now - lastWrite < 5000) return;
+      lastWrite = now;
+      localStorage.setItem(ACTIVE_KEY, String(now));
+    };
+    const wake = () => document.visibilityState === "visible" && (clearTimeout(timer), check());
+    localStorage.setItem(ACTIVE_KEY, String(Date.now()));
+    const events = ["pointerdown", "keydown", "scroll", "touchstart", "mousemove"] as const;
+    events.forEach((e) => window.addEventListener(e, touch, { passive: true }));
+    document.addEventListener("visibilitychange", wake);
+    timer = setTimeout(check, IDLE_MS);
+    return () => {
+      clearTimeout(timer);
+      events.forEach((e) => window.removeEventListener(e, touch));
+      document.removeEventListener("visibilitychange", wake);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const current = modules.find(([href]) => within(href)) ?? modules[0];
   const group = groups.find(([, hrefs]) => (hrefs as readonly string[]).includes(current[0]))?.[0];
@@ -126,7 +161,7 @@ export default function Shell({ email, role, children }: { email: string; role: 
             </div>
           </div>
           <div className="mt-3">
-            <button type="button" onClick={logout} className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-rose-300/20 font-semibold text-rose-200 hover:bg-rose-400/10">
+            <button type="button" onClick={() => logout()} className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-rose-300/20 font-semibold text-rose-200 hover:bg-rose-400/10">
               <LogOut size={14} aria-hidden="true" /> Log out
             </button>
           </div>

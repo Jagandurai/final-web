@@ -73,7 +73,7 @@ function Form({ category, all }: { category: Partial<Category>; all: Category[] 
           ],
           content: (
             <>
-              <Field label="Name"><input className={input} value={form.name} onChange={(e) => set({ name: e.target.value })} /></Field>
+              <Field label="Name" required><input className={input} value={form.name} onChange={(e) => set({ name: e.target.value })} /></Field>
               <Field label="URL slug" hint={`Page address: /gallery/${slug}. Old addresses redirect automatically.`}>
                 <input className={input} value={form.slug} placeholder={slugify(form.name)} onChange={(e) => set({ slug: e.target.value })} />
               </Field>
